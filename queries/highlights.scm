@@ -18,6 +18,10 @@
 (cdef_function_definition
   name: (identifier) @function)
 
+(cdef_function_declaration name: (identifier) @function)
+(cpp_constructor_declaration name: (identifier) @constructor)
+(cpp_operator) @function.method
+
 (c_function_declaration
   name: (identifier) @function)
 
@@ -26,6 +30,17 @@
 
 (cdef_class_definition
   name: (identifier) @constructor)
+
+(cpp_class_definition name: (identifier) @constructor)
+(ctypedef_class_definition name: (dotted_name (identifier) @constructor .))
+(ctypedef_statement type: (_ name: (identifier) @type))
+(ctypedef_struct_declaration name: (identifier) @type)
+(ctypedef_enum_definition name: (identifier) @type)
+(cdef_enum_definition name: (identifier) @type)
+(cdef_struct_definition name: (identifier) @type)
+(cdef_union_definition name: (identifier) @type)
+(c_struct_definition name: (identifier) @type)
+(c_enum_member name: (identifier) @constant)
 
 (ctypedef_statement
   name: (identifier) @type)
@@ -76,16 +91,16 @@
 
 (type (identifier) @type)
 (c_type (identifier) @type)
-(c_function_declaration return_type: (c_type (identifier) @type))
-(cdef_function_definition return_type: (c_type (identifier) @type))
-(c_variable_declaration type: (c_type (identifier) @type))
-(cdef_statement type: (c_type (identifier) @type))
-(ctypedef_statement type: (c_type (identifier) @type))
+(c_type (dotted_name (identifier) @type .))
+(template_type name: (identifier) @type)
+(template_parameter name: (identifier) @type)
+(primitive_type) @type.builtin
+(type_qualifier) @keyword.modifier
 
-((identifier) @type.builtin
+((c_type (identifier) @type.builtin)
  (#match?
    @type.builtin
-   "^(bint|char|short|int|long|float|double|void|object|Py_ssize_t|size_t|ssize_t|ptrdiff_t|uint8_t|uint16_t|uint32_t|uint64_t|int8_t|int16_t|int32_t|int64_t|intp_t|uintp_t|complex)$"))
+    "^(object|Py_ssize_t|size_t|ssize_t|ptrdiff_t|uint8_t|uint16_t|uint32_t|uint64_t|int8_t|int16_t|int32_t|int64_t|intp_t|uintp_t)$"))
 
 ; Properties and attributes
 
@@ -106,6 +121,7 @@
 
 (comment) @comment
 (string) @string
+(_ cname: (string) @string.special)
 (escape_sequence) @escape
 
 (interpolation
@@ -194,17 +210,16 @@
   "while"
   "with"
   "yield"
-  "cdef"
-  "cpdef"
   "ctypedef"
   "cimport"
   "include"
   "extern"
   "nogil"
-  "api"
-  "inline"
-  "public"
-  "readonly"
+  "cppclass"
+  "enum"
+  "namespace"
+  "operator"
+  "by"
   "fused"
   "property"
   "DEF"
@@ -213,5 +228,18 @@
   "ELSE"
 ] @keyword
 
-(primitive_type) @type.builtin
-(type_qualifier) @keyword.modifier
+(_ storage: ["cdef" "cpdef"] @keyword)
+(_ visibility: ["public" "readonly"] @keyword.modifier)
+(_ api: "api" @keyword.modifier)
+(_ inline: "inline" @keyword.modifier)
+(cdef_struct_definition "cdef" @keyword)
+(_ kind: (identifier) @keyword)
+(cdef_struct_definition modifier: (identifier) @keyword.modifier)
+(c_noexcept_clause (identifier) @keyword)
+(_ gil: (identifier) @keyword)
+(_ nogil: (identifier) @keyword)
+
+((call function: (identifier) @keyword)
+ (#eq? @keyword "sizeof"))
+((with_item value: (identifier) @keyword)
+ (#any-of? @keyword "gil" "nogil"))
