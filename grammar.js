@@ -554,6 +554,7 @@ module.exports = grammar({
         $.class_definition,
         $.function_definition,
         $.cdef_function_definition,
+        seq($.cdef_function_declaration, $._newline),
         $.cdef_class_definition,
       )),
     ),
@@ -1357,7 +1358,7 @@ module.exports = grammar({
 
     c_pointer_declarator: _ => prec(PREC.c_type, repeat1('*')),
 
-    c_reference_declarator: _ => prec(PREC.c_type, '&'),
+    c_reference_declarator: _ => prec(PREC.c_type, choice('&', '&&')),
 
     c_memoryview_declarator: $ => seq(
       '[',
@@ -1405,6 +1406,7 @@ module.exports = grammar({
 
     cdef_object_statement: $ => seq(
       field('storage', 'cdef'), field('name', $.identifier),
+      optional(seq('=', field('value', $.expression))),
     ),
 
     cdef_statement: $ => prec(PREC.cdef, seq(
@@ -1449,12 +1451,16 @@ module.exports = grammar({
     )),
 
     cdef_union_definition: $ => prec(PREC.cdef + 1, seq(
-      'cdef',
+      field('storage', 'cdef'),
+      $._c_union,
+    )),
+
+    _c_union: $ => seq(
       field('kind', alias('union', $.identifier)),
       field('name', $.identifier),
       ':',
       field('body', $._cython_extern_suite),
-    )),
+    ),
 
     c_struct_definition: $ => prec(PREC.cdef + 1, seq(
       field('kind', alias('struct', $.identifier)),
@@ -1465,11 +1471,16 @@ module.exports = grammar({
 
     cdef_enum_definition: $ => prec(PREC.cdef + 1, seq(
       field('storage', choice('cdef', 'cpdef')),
+      $._c_enum,
+    )),
+
+    _c_enum: $ => seq(
       'enum',
+      optional(field('scoped', 'class')),
       optional(field('name', $.identifier)),
       ':',
       field('body', $._c_enum_suite),
-    )),
+    ),
 
     c_enum_member: $ => seq(
       field('name', $.identifier),
@@ -1482,9 +1493,12 @@ module.exports = grammar({
     ),
 
     _c_enum_suite: $ => choice(
+      alias($._inline_enum_block, $.block),
       seq($._indent, alias($._c_enum_block, $.block)),
       alias($._newline, $.block),
     ),
+
+    _inline_enum_block: $ => seq($._c_enum_members, $._newline),
 
     _c_enum_block: $ => seq(
       repeat(seq($._c_enum_members, $._newline)),
@@ -1500,7 +1514,13 @@ module.exports = grammar({
       optional(field('return_type', $.c_type)),
       field('name', $.identifier),
       optional(field('cname', $.string)),
-      field('parameters', $.c_parameters),
+      choice(
+        field('parameters', $.c_parameters),
+        seq(
+          field('type_parameters', $.c_template_parameters),
+          field('parameters', $.c_declaration_parameters),
+        ),
+      ),
       optional($._c_function_modifiers),
     )),
 
@@ -1552,11 +1572,12 @@ module.exports = grammar({
       field('type', $.c_type),
       field('name', $.identifier),
       repeat(field('suffix', $.c_array_declarator)),
-      optional(seq('=', field('default', $.expression))),
+      optional(seq('=', field('default', choice($.expression, '*')))),
     ),
 
     c_parameter: $ => choice(
       $._named_c_parameter,
+      seq(field('name', $.identifier), '=', field('default', '*')),
       seq(
         field('type', $.c_function_pointer_type),
         optional(seq('=', field('default', $.expression))),
@@ -1608,13 +1629,16 @@ module.exports = grammar({
       ),
       seq(
         field('except_clause', $.cdef_except_clause),
-        optional(field('nogil', alias('nogil', $.identifier))),
+        optional(choice(
+          field('nogil', alias('nogil', $.identifier)),
+          seq('with', field('gil', alias('gil', $.identifier))),
+        )),
       ),
-      field('except_clause', $.cdef_except_clause),
     ),
 
     // bare function declarations inside extern blocks: `T sin[T](T x)`
     c_function_declaration: $ => prec(PREC.cdef, seq(
+      optional(field('inline', 'inline')),
       field('return_type', $.c_type),
       field('name', $.identifier),
       optional(field('cname', $.string)),
@@ -1633,6 +1657,9 @@ module.exports = grammar({
     _cython_extern_block: $ => seq(
       repeat(choice(
         $._statement,
+        alias($._cpp_class, $.cpp_class_definition),
+        alias($._c_enum, $.cdef_enum_definition),
+        alias($._c_union, $.cdef_union_definition),
         $._cython_declaration_statements,
       )),
       $._dedent,
@@ -1811,7 +1838,7 @@ module.exports = grammar({
     ),
 
     ctypedef_class_definition: $ => seq(
-      'ctypedef', 'class', field('name', $.dotted_name),
+      'ctypedef', optional(field('extern', 'extern')), 'class', field('name', $.dotted_name),
       optional(field('superclasses', $.argument_list)),
       optional(field('options', $.ctypedef_class_options)),
       ':', field('body', $._cython_extern_suite),
