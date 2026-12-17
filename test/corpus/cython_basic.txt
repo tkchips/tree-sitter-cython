@@ -84,18 +84,18 @@ cdef int a, b, c
 (module
   (cdef_statement
     type: (c_type
-      (identifier))
+      (primitive_type))
     declarator: (c_declarator
       name: (identifier)
       value: (integer)))
   (cdef_statement
     type: (c_type
-      (identifier))
+      (primitive_type))
     declarator: (c_declarator
       name: (identifier)))
   (cdef_statement
     type: (c_type
-      (identifier))
+      (primitive_type))
     declarator: (c_declarator
       name: (identifier))
     declarator: (c_declarator
@@ -115,15 +115,15 @@ cdef unsigned long long big
 (module
   (cdef_statement
     type: (c_type
-      (identifier)
-      (identifier))
+      (type_qualifier)
+      (primitive_type))
     declarator: (c_declarator
       name: (identifier)))
   (cdef_statement
     type: (c_type
-      (identifier)
-      (identifier)
-      (identifier))
+      (type_qualifier)
+      (primitive_type)
+      (primitive_type))
     declarator: (c_declarator
       name: (identifier))))
 
@@ -138,7 +138,7 @@ cdef int* ptr
 (module
   (cdef_statement
     type: (c_type
-      (identifier)
+      (primitive_type)
       suffix: (c_pointer_declarator))
     declarator: (c_declarator
       name: (identifier))))
@@ -155,14 +155,17 @@ cdef int[:, :] memview2d
 (module
   (cdef_statement
     type: (c_type
-      (identifier)
-      suffix: (c_memoryview_declarator))
+      (primitive_type)
+      suffix: (c_memoryview_declarator
+        (memoryview_slice)))
     declarator: (c_declarator
       name: (identifier)))
   (cdef_statement
     type: (c_type
-      (identifier)
-      suffix: (c_memoryview_declarator))
+      (primitive_type)
+      suffix: (c_memoryview_declarator
+        (memoryview_slice)
+        (memoryview_slice)))
     declarator: (c_declarator
       name: (identifier))))
 
@@ -178,12 +181,12 @@ cdef public int pub_attr
 (module
   (cdef_statement
     type: (c_type
-      (identifier))
+      (primitive_type))
     declarator: (c_declarator
       name: (identifier)))
   (cdef_statement
     type: (c_type
-      (identifier))
+      (primitive_type))
     declarator: (c_declarator
       name: (identifier))))
 
@@ -199,16 +202,16 @@ cdef int func(int a, double b):
 (module
   (cdef_function_definition
     return_type: (c_type
-      (identifier))
+      (primitive_type))
     name: (identifier)
     parameters: (c_parameters
       (c_parameter
         type: (c_type
-          (identifier))
+          (primitive_type))
         name: (identifier))
       (c_parameter
         type: (c_type
-          (identifier))
+          (primitive_type))
         name: (identifier)))
     body: (block
       (return_statement
@@ -226,12 +229,12 @@ cpdef int hybrid_func(int x):
 (module
   (cdef_function_definition
     return_type: (c_type
-      (identifier))
+      (primitive_type))
     name: (identifier)
     parameters: (c_parameters
       (c_parameter
         type: (c_type
-          (identifier))
+          (primitive_type))
         name: (identifier)))
     body: (block
       (return_statement
@@ -251,12 +254,12 @@ cdef inline int fast_func(int x):
 (module
   (cdef_function_definition
     return_type: (c_type
-      (identifier))
+      (primitive_type))
     name: (identifier)
     parameters: (c_parameters
       (c_parameter
         type: (c_type
-          (identifier))
+          (primitive_type))
         name: (identifier)))
     body: (block
       (return_statement
@@ -274,7 +277,7 @@ cdef int func() nogil:
 (module
   (cdef_function_definition
     return_type: (c_type
-      (identifier))
+      (primitive_type))
     name: (identifier)
     parameters: (c_parameters)
     nogil: (identifier)
@@ -293,7 +296,7 @@ cdef api int exported_func():
 (module
   (cdef_function_definition
     return_type: (c_type
-      (identifier))
+      (primitive_type))
     name: (identifier)
     parameters: (c_parameters)
     body: (block
@@ -311,16 +314,16 @@ cdef int divide(int a, int b) except? -1:
 (module
   (cdef_function_definition
     return_type: (c_type
-      (identifier))
+      (primitive_type))
     name: (identifier)
     parameters: (c_parameters
       (c_parameter
         type: (c_type
-          (identifier))
+          (primitive_type))
         name: (identifier))
       (c_parameter
         type: (c_type
-          (identifier))
+          (primitive_type))
         name: (identifier)))
     except_clause: (cdef_except_clause
       (unary_operator
@@ -350,17 +353,17 @@ cdef class MyClass:
     body: (block
       (cdef_statement
         type: (c_type
-          (identifier))
+          (primitive_type))
         declarator: (c_declarator
           name: (identifier)))
       (cdef_statement
         type: (c_type
-          (identifier))
+          (primitive_type))
         declarator: (c_declarator
           name: (identifier)))
       (cdef_function_definition
         return_type: (c_type
-          (identifier))
+          (primitive_type))
         name: (identifier)
         parameters: (c_parameters
           (c_parameter
@@ -400,12 +403,12 @@ ctypedef unsigned long uint64
 (module
   (ctypedef_statement
     type: (c_type
-      (identifier))
+      (primitive_type))
     name: (identifier))
   (ctypedef_statement
     type: (c_type
-      (identifier)
-      (identifier))
+      (type_qualifier)
+      (primitive_type))
     name: (identifier)))
 
 ================================================================================
@@ -425,12 +428,12 @@ ctypedef struct Point:
     body: (block
       (c_variable_declaration
         type: (c_type
-          (identifier))
+          (primitive_type))
         declarator: (c_declarator
           name: (identifier)))
       (c_variable_declaration
         type: (c_type
-          (identifier))
+          (primitive_type))
         declarator: (c_declarator
           name: (identifier))))))
 
@@ -449,9 +452,12 @@ ctypedef fused number_t:
   (ctypedef_fused_definition
     name: (identifier)
     body: (block
-      (identifier)
-      (identifier)
-      (identifier))))
+      (c_type
+        (primitive_type))
+      (c_type
+        (primitive_type))
+      (c_type
+        (primitive_type)))))
 
 ================================================================================
 Cdef extern block
@@ -472,21 +478,21 @@ cdef extern from "math.h":
     body: (block
       (c_function_declaration
         return_type: (c_type
-          (identifier))
+          (primitive_type))
         name: (identifier)
         parameters: (c_declaration_parameters
           (c_declaration_parameter
             type: (c_type
-              (identifier))
+              (primitive_type))
             name: (identifier))))
       (c_function_declaration
         return_type: (c_type
-          (identifier))
+          (primitive_type))
         name: (identifier)
         parameters: (c_declaration_parameters
           (c_declaration_parameter
             type: (c_type
-              (identifier))
+              (primitive_type))
             name: (identifier)))))))
 
 ================================================================================
@@ -507,7 +513,7 @@ cdef extern from "header.h" nogil:
     body: (block
       (c_function_declaration
         return_type: (c_type
-          (identifier))
+          (primitive_type))
         name: (identifier)
         parameters: (c_declaration_parameters)))))
 
@@ -525,7 +531,7 @@ cdef extern from *:
     body: (block
       (ctypedef_statement
         type: (c_type
-          (identifier))
+          (primitive_type))
         name: (identifier)))))
 
 ================================================================================

@@ -12,12 +12,12 @@ a & b & c
 (module
   (cdef_statement
     (c_type
-      (identifier))
+      (primitive_type))
     (c_declarator
       (identifier)))
   (cdef_statement
     (c_type
-      (identifier)
+      (primitive_type)
       (c_pointer_declarator))
     (c_declarator
       (identifier)

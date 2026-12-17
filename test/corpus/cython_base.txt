@@ -10,12 +10,12 @@ cdef int a_global_variable_1 = 42
 (module
   (cdef_statement
     (c_type
-      (identifier))
+      (primitive_type))
     (c_declarator
       (identifier)))
   (cdef_statement
     (c_type
-      (identifier))
+      (primitive_type))
     (c_declarator
       (identifier)
       (integer))))
@@ -43,7 +43,7 @@ def func_1():
     (block
       (cdef_statement
         (c_type
-          (identifier))
+          (primitive_type))
         (c_declarator
           (identifier))
         (c_declarator
@@ -52,12 +52,12 @@ def func_1():
           (identifier)))
       (cdef_statement
         (c_type
-          (identifier))
+          (primitive_type))
         (c_declarator
           (identifier)))
       (cdef_statement
         (c_type
-          (identifier)
+          (primitive_type)
           (c_pointer_declarator))
         (c_declarator
           (identifier)))))
@@ -67,7 +67,7 @@ def func_1():
     (block
       (cdef_statement
         (c_type
-          (identifier))
+          (primitive_type))
         (c_declarator
           (identifier)
           (integer))
@@ -77,7 +77,7 @@ def func_1():
           (identifier)))
       (cdef_statement
         (c_type
-          (identifier))
+          (primitive_type))
         (c_declarator
           (identifier)
           (integer))
@@ -89,7 +89,7 @@ def func_1():
           (integer)))
       (cdef_statement
         (c_type
-          (identifier))
+          (primitive_type))
         (c_declarator
           (identifier)
           (float))))))
@@ -128,86 +128,86 @@ def func_2():
     (block
       (cdef_statement
         (c_type
-          (identifier))
+          (primitive_type))
         (c_declarator
           (identifier)))
       (cdef_statement
         (c_type
-          (identifier))
+          (primitive_type))
         (c_declarator
           (identifier)))
       (cdef_statement
         (c_type
-          (identifier)
-          (identifier))
+          (type_qualifier)
+          (primitive_type))
         (c_declarator
           (identifier)))
       (cdef_statement
         (c_type
-          (identifier)
-          (identifier))
+          (type_qualifier)
+          (primitive_type))
         (c_declarator
           (identifier)))
       (cdef_statement
         (c_type
-          (identifier))
+          (primitive_type))
         (c_declarator
           (identifier)))
       (cdef_statement
         (c_type
-          (identifier)
-          (identifier))
+          (type_qualifier)
+          (primitive_type))
         (c_declarator
           (identifier)))
       (cdef_statement
         (c_type
-          (identifier))
+          (primitive_type))
         (c_declarator
           (identifier)))
       (cdef_statement
         (c_type
-          (identifier)
-          (identifier))
+          (type_qualifier)
+          (primitive_type))
         (c_declarator
           (identifier)))
       (cdef_statement
         (c_type
-          (identifier))
+          (primitive_type))
         (c_declarator
           (identifier)))
       (cdef_statement
         (c_type
-          (identifier)
-          (identifier))
+          (type_qualifier)
+          (primitive_type))
         (c_declarator
           (identifier)))
       (cdef_statement
         (c_type
-          (identifier)
-          (identifier))
+          (primitive_type)
+          (primitive_type))
         (c_declarator
           (identifier)))
       (cdef_statement
         (c_type
-          (identifier)
-          (identifier)
-          (identifier))
+          (type_qualifier)
+          (primitive_type)
+          (primitive_type))
         (c_declarator
           (identifier)))
       (cdef_statement
         (c_type
-          (identifier))
+          (primitive_type))
         (c_declarator
           (identifier)))
       (cdef_statement
         (c_type
-          (identifier))
+          (primitive_type))
         (c_declarator
           (identifier)))
       (cdef_statement
         (c_type
-          (identifier)
-          (identifier))
+          (primitive_type)
+          (primitive_type))
         (c_declarator
           (identifier)))
       (cdef_statement
@@ -243,12 +243,12 @@ ctypedef int* IntPtr
 (module
   (ctypedef_statement
     (c_type
-      (identifier)
-      (identifier))
+      (type_qualifier)
+      (primitive_type))
     (identifier))
   (ctypedef_statement
     (c_type
-      (identifier)
+      (primitive_type)
       (c_pointer_declarator))
     (identifier)))
 
@@ -271,28 +271,28 @@ def func_3():
     (block
       (cdef_statement
         (c_type
-          (identifier)
+          (primitive_type)
           (c_array_declarator
             (integer)))
         (c_declarator
           (identifier)))
       (cdef_statement
         (c_type
-          (identifier))
+          (primitive_type))
         (c_declarator
           (identifier)
           (c_array_declarator
             (integer))))
       (cdef_statement
         (c_type
-          (identifier))
+          (primitive_type))
         (c_declarator
           (identifier)
           (c_array_declarator
             (integer))))
       (cdef_statement
         (c_type
-          (identifier))
+          (primitive_type))
         (c_declarator
           (identifier)
           (c_array_declarator
@@ -333,12 +333,12 @@ cdef enum CheeseState:
     (block
       (c_variable_declaration
         (c_type
-          (identifier))
+          (primitive_type))
         (c_declarator
           (identifier)))
       (c_variable_declaration
         (c_type
-          (identifier))
+          (primitive_type))
         (c_declarator
           (identifier)))))
   (function_definition
@@ -366,12 +366,12 @@ cdef enum CheeseState:
     (block
       (c_variable_declaration
         (c_type
-          (identifier))
+          (primitive_type))
         (c_declarator
           (identifier)))
       (c_variable_declaration
         (c_type
-          (identifier))
+          (primitive_type))
         (c_declarator
           (identifier)))))
   (cdef_enum_definition
@@ -410,12 +410,12 @@ cdef class Shrubbery:
     (block
       (cdef_statement
         (c_type
-          (identifier))
+          (primitive_type))
         (c_declarator
           (identifier)))
       (cdef_statement
         (c_type
-          (identifier))
+          (primitive_type))
         (c_declarator
           (identifier)))
       (function_definition
@@ -485,17 +485,17 @@ cdef:
         (block
           (c_variable_declaration
             (c_type
-              (identifier))
+              (primitive_type))
             (c_declarator
               (identifier)))))
       (c_variable_declaration
         (c_type
-          (identifier))
+          (primitive_type))
         (c_declarator
           (identifier)))
       (c_variable_declaration
         (c_type
-          (identifier))
+          (primitive_type))
         (c_declarator
           (identifier)))
       (c_variable_declaration
@@ -524,17 +524,17 @@ cdef eggs1(x, y):
 (module
   (cdef_function_definition
     (c_type
-      (identifier))
+      (primitive_type))
     (identifier)
     (c_parameters
       (c_parameter
         (c_type
-          (identifier)
-          (identifier))
+          (type_qualifier)
+          (primitive_type))
         (identifier))
       (c_parameter
         (c_type
-          (identifier))
+          (primitive_type))
         (identifier)))
     (block
       (pass_statement)))
@@ -546,13 +546,13 @@ cdef eggs1(x, y):
     (block
       (cdef_statement
         (c_type
-          (identifier))
+          (primitive_type))
         (c_declarator
           (identifier)
           (identifier)))
       (cdef_statement
         (c_type
-          (identifier)
+          (primitive_type)
           (c_pointer_declarator))
         (c_declarator
           (identifier)
@@ -628,7 +628,7 @@ cdef class C(B):
               (true)))
           (c_parameter
             (c_type
-              (identifier))
+              (primitive_type))
             (identifier)
             (integer)))
         (block
@@ -650,7 +650,7 @@ def func_0():
     (block
       (cdef_statement
         (c_type
-          (identifier)
+          (primitive_type)
           (c_array_declarator
             (integer)))
         (c_declarator
@@ -673,7 +673,7 @@ def func_1():
     (block
       (cdef_statement
         (c_type
-          (identifier)
+          (primitive_type)
           (c_array_declarator
             (integer)))
         (c_declarator
@@ -685,8 +685,8 @@ def func_1():
             (float))))
       (cdef_statement
         (c_type
-          (identifier)
-          (identifier))
+          (primitive_type)
+          (primitive_type))
         (c_declarator
           (identifier)
           (binary_operator
@@ -711,21 +711,21 @@ def func_2():
     (block
       (cdef_statement
         (c_type
-          (identifier)
-          (identifier))
+          (primitive_type)
+          (primitive_type))
         (c_declarator
           (identifier)))
       (cdef_statement
         (c_type
-          (identifier)
-          (identifier))
+          (primitive_type)
+          (primitive_type))
         (c_declarator
           (identifier)))
       (cdef_statement
         (c_type
-          (identifier)
-          (identifier)
-          (identifier))
+          (primitive_type)
+          (primitive_type)
+          (primitive_type))
         (c_declarator
           (identifier))))))
 
@@ -748,14 +748,14 @@ def func_3():
     (block
       (cdef_statement
         (c_type
-          (identifier)
+          (primitive_type)
           (c_array_declarator
             (integer)))
         (c_declarator
           (identifier)))
       (cdef_statement
         (c_type
-          (identifier)
+          (primitive_type)
           (c_array_declarator
             (integer))
           (c_array_declarator
@@ -766,7 +766,7 @@ def func_3():
           (identifier)))
       (cdef_statement
         (c_type
-          (identifier)
+          (primitive_type)
           (c_array_declarator
             (integer)))
         (c_declarator
@@ -776,7 +776,7 @@ def func_3():
         (c_type
           (parenthesized_c_type
             (c_type
-              (identifier)
+              (primitive_type)
               (c_pointer_declarator)))
           (c_array_declarator
             (integer)))
@@ -801,15 +801,15 @@ cdef packed struct StructArray:
     (block
       (c_variable_declaration
         (c_type
-          (identifier)
+          (primitive_type)
           (c_array_declarator
             (integer)))
         (c_declarator
           (identifier)))
       (c_variable_declaration
         (c_type
-          (identifier)
-          (identifier)
+          (type_qualifier)
+          (primitive_type)
           (c_array_declarator
             (integer)))
         (c_declarator
@@ -886,9 +886,9 @@ cdef (double, int) bar
     (c_type
       (c_tuple_type
         (c_type
-          (identifier))
+          (primitive_type))
         (c_type
-          (identifier))))
+          (primitive_type))))
     (c_declarator
       (identifier))))
 
@@ -906,24 +906,23 @@ cdef (int, float) chips((long, long, double) t):
     (c_type
       (c_tuple_type
         (c_type
-          (identifier))
+          (primitive_type))
         (c_type
-          (identifier))))
+          (primitive_type))))
     (identifier)
     (c_parameters
       (c_parameter
         (c_type
           (c_tuple_type
             (c_type
-              (identifier))
+              (primitive_type))
             (c_type
-              (identifier))
+              (primitive_type))
             (c_type
-              (identifier))))
-      (identifier)))
+              (primitive_type))))
+        (identifier)))
     (block
       (pass_statement))))
-
 
 ================================================================================
 Function pointer variable
@@ -936,17 +935,17 @@ cdef int(*ptr_add)(int, int)
 (module
   (cdef_statement
     (c_type
-      (identifier))
+      (primitive_type))
     (c_declarator
       (c_function_pointer_declarator
         (identifier)
         (c_declaration_parameters
           (c_declaration_parameter
             (c_type
-              (identifier)))
+              (primitive_type)))
           (c_declaration_parameter
             (c_type
-              (identifier))))))))
+              (primitive_type))))))))
 
 ================================================================================
 Noexcept function
@@ -960,7 +959,7 @@ cdef int func_without_error() noexcept:
 (module
   (cdef_function_definition
     (c_type
-      (identifier))
+      (primitive_type))
     (identifier)
     (c_parameters)
     (c_noexcept_clause
@@ -981,13 +980,13 @@ float_ptr = <float*>char_ptr
 (module
   (cdef_statement
     (c_type
-      (identifier)
+      (primitive_type)
       (c_pointer_declarator))
     (c_declarator
       (identifier)))
   (cdef_statement
     (c_type
-      (identifier)
+      (primitive_type)
       (c_pointer_declarator))
     (c_declarator
       (identifier)))
@@ -995,6 +994,6 @@ float_ptr = <float*>char_ptr
     (identifier)
     (c_cast_expression
       (c_type
-        (identifier)
+        (primitive_type)
         (c_pointer_declarator))
       (identifier))))

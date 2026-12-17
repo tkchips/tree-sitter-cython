@@ -44,8 +44,9 @@ cdef extern from "<vector>" namespace "std":
       (cpp_class_definition
         name: (identifier)
         type_parameters: (c_template_parameters
-          (identifier)
-          (default_type_parameter
+          (template_parameter
+            name: (identifier))
+          (template_parameter
             name: (identifier)))
         body: (block
           (ctypedef_statement
@@ -91,7 +92,7 @@ cdef extern from "<vector>" namespace "std":
             parameters: (c_declaration_parameters))
           (cpp_operator_declaration
             return_type: (c_type
-              (identifier))
+              (primitive_type))
             operator: (cpp_operator)
             parameters: (c_declaration_parameters
               (c_declaration_parameter
@@ -123,8 +124,10 @@ cdef extern from "<algorithm>" namespace "std":
           (identifier))
         name: (identifier)
         type_parameters: (c_template_parameters
-          (identifier)
-          (identifier))
+          (template_parameter
+            name: (identifier))
+          (template_parameter
+            name: (identifier)))
         parameters: (c_declaration_parameters
           (c_declaration_parameter
             type: (c_type
@@ -215,7 +218,7 @@ cdef extern from "<time.h>":
               name: (identifier)))
           (c_variable_declaration
             type: (c_type
-              (identifier))
+              (primitive_type))
             declarator: (c_declarator
               name: (identifier))))))))
 
@@ -270,12 +273,12 @@ cdef extern from "<signal.h>":
         body: (block
           (c_variable_declaration
             type: (c_type
-              (identifier))
+              (primitive_type))
             declarator: (c_declarator
               name: (identifier)))
           (c_variable_declaration
             type: (c_type
-              (identifier)
+              (primitive_type)
               suffix: (c_pointer_declarator))
             declarator: (c_declarator
               name: (identifier))))))))
@@ -372,25 +375,26 @@ cdef extern from "math.h":
     body: (block
       (c_function_declaration
         return_type: (c_type
-          (identifier))
+          (primitive_type))
         name: (identifier)
         parameters: (c_declaration_parameters
           (c_declaration_parameter
             type: (c_type
-              (identifier)))))
+              (primitive_type)))))
       (c_function_declaration
         return_type: (c_type
-          (identifier)
+          (primitive_type)
           suffix: (c_pointer_declarator))
         name: (identifier)
         parameters: (c_declaration_parameters
           (c_declaration_parameter
             type: (c_type
-              (identifier)
+              (type_qualifier)
+              (primitive_type)
               suffix: (c_pointer_declarator)))
           (c_declaration_parameter
             type: (c_type
-              (identifier))))))))
+              (primitive_type))))))))
 
 ================================================================================
 C varargs declaration
@@ -419,7 +423,7 @@ cdef extern from "Python.h":
             name: (identifier))
           (c_declaration_parameter
             type: (c_type
-              (identifier)
+              (primitive_type)
               suffix: (c_pointer_declarator))
             name: (identifier))
           (c_variadic_parameter))))))
@@ -436,17 +440,17 @@ ctypedef void (*xmlGenericErrorFunc)(void* ctxt, char* msg, ...) nogil
   (ctypedef_statement
     type: (c_function_pointer_type
       return_type: (c_type
-        (identifier))
+        (primitive_type))
       name: (identifier)
       parameters: (c_parameters
         (c_parameter
           type: (c_type
-            (identifier)
+            (primitive_type)
             suffix: (c_pointer_declarator))
           name: (identifier))
         (c_parameter
           type: (c_type
-            (identifier)
+            (primitive_type)
             suffix: (c_pointer_declarator))
           name: (identifier))
         (c_variadic_parameter))
@@ -470,13 +474,13 @@ cdef extern from "<stdlib.h>":
     body: (block
       (c_function_declaration
         return_type: (c_type
-          (identifier))
+          (primitive_type))
         name: (identifier)
         parameters: (c_declaration_parameters
           (c_declaration_parameter
             type: (c_function_pointer_type
               return_type: (c_type
-                (identifier))
+                (primitive_type))
               name: (identifier)
               parameters: (c_parameters))))))))
 
@@ -493,14 +497,14 @@ cdef PyObject* objects[3]
 (module
   (cdef_statement
     type: (c_type
-      (identifier))
+      (primitive_type))
     declarator: (c_declarator
       name: (identifier)
       suffix: (c_array_declarator
         size: (integer))))
   (cdef_statement
     type: (c_type
-      (identifier)
+      (primitive_type)
       suffix: (c_array_declarator
         size: (integer)))
     declarator: (c_declarator
@@ -529,7 +533,7 @@ cdef:
     body: (block
       (c_variable_declaration
         type: (c_type
-          (identifier))
+          (primitive_type))
         declarator: (c_declarator
           name: (identifier)))
       (c_variable_declaration
@@ -581,10 +585,8 @@ cdef class Scanner:
     name: (identifier)
     body: (block
       (cdef_attribute_declaration
-        visibility: (identifier)
         name: (identifier))
       (cdef_attribute_declaration
-        visibility: (identifier)
         name: (identifier)))))
 
 ================================================================================
@@ -609,91 +611,91 @@ cdef double sine(double a, void *user_data) except * nogil
   (comment)
   (cdef_function_declaration
     (c_type
-      (identifier))
+      (primitive_type))
     (identifier)
     (c_parameters
       (c_parameter
         (c_type
-          (identifier))
+          (primitive_type))
         (identifier))
       (c_parameter
         (c_type
-          (identifier)
+          (primitive_type)
           (c_pointer_declarator))
         (identifier))
       (c_parameter
         (c_type
-          (identifier)
+          (primitive_type)
           (c_pointer_declarator))
         (identifier)))
     (cdef_except_clause)
     (identifier))
   (cdef_function_declaration
     (c_type
-      (identifier))
+      (primitive_type))
     (identifier)
     (c_parameters
       (c_parameter
         (c_type
-          (identifier))
+          (primitive_type))
         (identifier))
       (c_parameter
         (c_type
-          (identifier))
+          (primitive_type))
         (identifier))
       (c_parameter
         (c_type
-          (identifier)
+          (primitive_type)
           (c_pointer_declarator))
         (identifier))
       (c_parameter
         (c_type
-          (identifier)
+          (primitive_type)
           (c_pointer_declarator))
         (identifier)))
     (cdef_except_clause)
     (identifier))
   (cdef_function_declaration
     (c_type
-      (identifier))
+      (primitive_type))
     (identifier)
     (c_parameters
       (c_parameter
         (c_type
-          (identifier))
+          (primitive_type))
         (identifier))
       (c_parameter
         (c_type
-          (identifier))
+          (primitive_type))
         (identifier))
       (c_parameter
         (c_type
-          (identifier))
+          (primitive_type))
         (identifier))
       (c_parameter
         (c_type
-          (identifier)
+          (primitive_type)
           (c_pointer_declarator))
         (identifier))
       (c_parameter
         (c_type
-          (identifier)
+          (primitive_type)
           (c_pointer_declarator))
         (identifier)))
     (cdef_except_clause)
     (identifier))
   (cdef_function_declaration
     (c_type
-      (identifier))
+      (primitive_type))
     (identifier)
     (c_parameters
       (c_parameter
         (c_type
-          (identifier))
+          (primitive_type))
         (identifier))
       (c_parameter
         (c_type
-          (identifier)
+          (primitive_type)
           (c_pointer_declarator))
         (identifier)))
     (cdef_except_clause)

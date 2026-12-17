@@ -13,25 +13,25 @@ cdef void consume((long, long, double) t):
     (c_type
       (c_tuple_type
         (c_type
-          (identifier))
+          (primitive_type))
         (c_type
-          (identifier))))
+          (primitive_type))))
     (c_declarator
       (identifier)))
   (cdef_function_definition
     (c_type
-      (identifier))
+      (primitive_type))
     (identifier)
     (c_parameters
       (c_parameter
         (c_type
           (c_tuple_type
             (c_type
-              (identifier))
+              (primitive_type))
             (c_type
-              (identifier))
+              (primitive_type))
             (c_type
-              (identifier))))
+              (primitive_type))))
         (identifier)))
     (block
       (pass_statement))))
@@ -48,8 +48,9 @@ cdef foo.bar.Baz value
 (module
   (cdef_statement
     (c_type
-      (identifier)
-      (c_memoryview_declarator))
+      (primitive_type)
+      (c_memoryview_declarator
+        (memoryview_slice)))
     (c_declarator
       (identifier)))
   (cdef_statement
@@ -79,16 +80,19 @@ def wrap(self, package.module.Type thing):
     (parameters
       (identifier)
       (c_parameter
-        (identifier)
+        (c_type
+          (primitive_type))
         (identifier))
       (c_parameter
-        (identifier)
-        (identifier)
+        (c_type
+          (type_qualifier)
+          (primitive_type))
         (identifier))
       (c_parameter
-        (c_type)
-        (identifier)
-        (c_type)
+        (c_type
+          (type_qualifier)
+          (primitive_type)
+          (c_pointer_declarator))
         (identifier)))
     (block
       (pass_statement)))
@@ -98,9 +102,10 @@ def wrap(self, package.module.Type thing):
       (identifier)
       (c_parameter
         (c_type
-          (identifier)
-          (identifier)
-          (identifier))
+          (dotted_name
+            (identifier)
+            (identifier)
+            (identifier)))
         (identifier)))
     (block
       (pass_statement))))
@@ -119,26 +124,26 @@ cdef bint ok
 (module
   (cdef_statement
     (c_type
-      (identifier)
-      (identifier))
+      (type_qualifier)
+      (primitive_type))
     (c_declarator
       (identifier)))
   (cdef_statement
     (c_type
-      (identifier)
-      (identifier)
-      (identifier))
+      (type_qualifier)
+      (primitive_type)
+      (primitive_type))
     (c_declarator
       (identifier)))
   (cdef_statement
     (c_type
-      (identifier)
-      (identifier))
+      (primitive_type)
+      (primitive_type))
     (c_declarator
       (identifier)))
   (cdef_statement
     (c_type
-      (identifier))
+      (primitive_type))
     (c_declarator
       (identifier))))
 
@@ -156,20 +161,21 @@ cdef double[:, ::1] mv
 (module
   (cdef_statement
     (c_type
-      (identifier)
+      (type_qualifier)
+      (primitive_type)
       (c_pointer_declarator))
     (c_declarator
       (identifier)))
   (cdef_statement
     (c_type
-      (identifier)
+      (primitive_type)
       (c_array_declarator
         (integer)))
     (c_declarator
       (identifier)))
   (cdef_statement
     (c_type
-      (identifier)
+      (primitive_type)
       (c_array_declarator
         (integer))
       (c_array_declarator
@@ -178,9 +184,11 @@ cdef double[:, ::1] mv
       (identifier)))
   (cdef_statement
     (c_type
-      (identifier)
+      (primitive_type)
       (c_memoryview_declarator
-        (integer)))
+        (memoryview_slice)
+        (memoryview_slice
+          (integer))))
     (c_declarator
       (identifier))))
 
@@ -197,8 +205,8 @@ cdef (unsigned long) wrapped
     (c_type
       (parenthesized_c_type
         (c_type
-          (identifier)
-          (identifier))))
+          (type_qualifier)
+          (primitive_type))))
     (c_declarator
       (identifier))))
 
@@ -220,14 +228,16 @@ def widen(self, package.module.Type obj not None):
     (parameters
       (identifier)
       (c_parameter
-        (identifier)
-        (identifier)
+        (c_type
+          (type_qualifier)
+          (primitive_type))
         (identifier)
         (integer))
       (c_parameter
-        (c_type)
-        (identifier)
-        (c_type)
+        (c_type
+          (type_qualifier)
+          (primitive_type)
+          (c_pointer_declarator))
         (identifier)
         (identifier)))
     (block
@@ -238,9 +248,10 @@ def widen(self, package.module.Type obj not None):
       (identifier)
       (c_parameter
         (c_type
-          (identifier)
-          (identifier)
-          (identifier))
+          (dotted_name
+            (identifier)
+            (identifier)
+            (identifier)))
         (identifier)
         (none)))
     (block
@@ -261,12 +272,14 @@ def map_view(self, int[:] view, int[4] buf):
     (parameters
       (identifier)
       (c_parameter
-        (identifier)
-        (c_type)
+        (c_type
+          (primitive_type)
+          (c_memoryview_declarator
+            (memoryview_slice)))
         (identifier))
       (c_parameter
-        (identifier)
         (c_type
+          (primitive_type)
           (c_array_declarator
             (integer)))
         (identifier)))

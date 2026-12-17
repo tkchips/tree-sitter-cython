@@ -1,0 +1,550 @@
+==================
+Nested template types and array declarations
+==================
+
+cdef vector[int] v
+cdef map[str, int] m
+cdef unique_lock[mutex]& lock
+cdef lib.vector[vector[int]] *items
+ctypedef queue[grpc_event] cpp_event_queue
+cdef char buf[256]
+
+---
+
+(module
+  (cdef_statement
+    (c_type
+      (template_type
+        (identifier)
+        (type_argument_list
+          (c_type
+            (primitive_type)))))
+    (c_declarator
+      (identifier)))
+  (cdef_statement
+    (c_type
+      (template_type
+        (identifier)
+        (type_argument_list
+          (c_type
+            (identifier))
+          (c_type
+            (primitive_type)))))
+    (c_declarator
+      (identifier)))
+  (cdef_statement
+    (c_type
+      (template_type
+        (identifier)
+        (type_argument_list
+          (c_type
+            (identifier))))
+      (c_reference_declarator))
+    (c_declarator
+      (identifier)))
+  (cdef_statement
+    (c_type
+      (template_type
+        (dotted_name
+          (identifier)
+          (identifier))
+        (type_argument_list
+          (c_type
+            (template_type
+              (identifier)
+              (type_argument_list
+                (c_type
+                  (primitive_type)))))))
+      (c_pointer_declarator))
+    (c_declarator
+      (identifier)))
+  (ctypedef_statement
+    (c_type
+      (template_type
+        (identifier)
+        (type_argument_list
+          (c_type
+            (identifier)))))
+    (identifier))
+  (cdef_statement
+    (c_type
+      (primitive_type))
+    (c_declarator
+      (identifier)
+      (c_array_declarator
+        (integer)))))
+
+==================
+Prototypes and storage modifiers
+==================
+
+cpdef init_grpc_aio()
+cpdef void f()
+cpdef int g(int x)
+cdef inline api int h(int x) noexcept nogil:
+    return x
+
+---
+
+(module
+  (cdef_function_declaration
+    (identifier)
+    (c_parameters))
+  (cdef_function_declaration
+    (c_type
+      (primitive_type))
+    (identifier)
+    (c_parameters))
+  (cdef_function_declaration
+    (c_type
+      (primitive_type))
+    (identifier)
+    (c_parameters
+      (c_parameter
+        (c_type
+          (primitive_type))
+        (identifier))))
+  (cdef_function_definition
+    (c_type
+      (primitive_type))
+    (identifier)
+    (c_parameters
+      (c_parameter
+        (c_type
+          (primitive_type))
+        (identifier)))
+    (c_noexcept_clause
+      (identifier))
+    (identifier)
+    (block
+      (return_statement
+        (identifier)))))
+
+==================
+Visibility on declaration blocks and members
+==================
+
+cdef class Channel:
+    cdef readonly:
+        int x
+    cdef public:
+        int y
+    cdef:
+        readonly AioChannel _channel
+        public list _references
+    cdef readonly int z
+
+---
+
+(module
+  (cdef_class_definition
+    (identifier)
+    (block
+      (cdef_block
+        (block
+          (c_variable_declaration
+            (c_type
+              (primitive_type))
+            (c_declarator
+              (identifier)))))
+      (cdef_block
+        (block
+          (c_variable_declaration
+            (c_type
+              (primitive_type))
+            (c_declarator
+              (identifier)))))
+      (cdef_block
+        (block
+          (c_variable_declaration
+            (c_type
+              (identifier))
+            (c_declarator
+              (identifier)))
+          (c_variable_declaration
+            (c_type
+              (identifier))
+            (c_declarator
+              (identifier)))))
+      (cdef_statement
+        (c_type
+          (primitive_type))
+        (c_declarator
+          (identifier))))))
+
+==================
+C name strings
+==================
+
+cdef extern from "Python.h" nogil:
+    object PyFloat_FromString "__Pyx_PyFloat_FromString" (object str)
+    int raise_ "raise" (int signum)
+    int value "counter"
+ctypedef PyTime_t _PyTime_t "__Pyx_PyTime_t"
+ctypedef int (*cb "callback")(int)
+cdef int run "run_c"()
+cdef int run "run_c"():
+    return 0
+
+---
+
+(module
+  (cdef_extern_block
+    (string
+      (string_start)
+      (string_content)
+      (string_end))
+    (block
+      (c_function_declaration
+        (c_type
+          (identifier))
+        (identifier)
+        (string
+          (string_start)
+          (string_content)
+          (string_end))
+        (c_declaration_parameters
+          (c_declaration_parameter
+            (c_type
+              (identifier))
+            (identifier))))
+      (c_function_declaration
+        (c_type
+          (primitive_type))
+        (identifier)
+        (string
+          (string_start)
+          (string_content)
+          (string_end))
+        (c_declaration_parameters
+          (c_declaration_parameter
+            (c_type
+              (primitive_type))
+            (identifier))))
+      (c_variable_declaration
+        (c_type
+          (primitive_type))
+        (c_declarator
+          (identifier)
+          (string
+            (string_start)
+            (string_content)
+            (string_end))))))
+  (ctypedef_statement
+    (c_type
+      (identifier))
+    (identifier)
+    (string
+      (string_start)
+      (string_content)
+      (string_end)))
+  (ctypedef_statement
+    (c_function_pointer_type
+      (c_type
+        (primitive_type))
+      (identifier)
+      (string
+        (string_start)
+        (string_content)
+        (string_end))
+      (c_parameters
+        (c_parameter
+          (c_type
+            (primitive_type))))))
+  (cdef_function_declaration
+    (c_type
+      (primitive_type))
+    (identifier)
+    (string
+      (string_start)
+      (string_content)
+      (string_end))
+    (c_parameters))
+  (cdef_function_definition
+    (c_type
+      (primitive_type))
+    (identifier)
+    (string
+      (string_start)
+      (string_content)
+      (string_end))
+    (c_parameters)
+    (block
+      (return_statement
+        (integer)))))
+
+==================
+Extension type aliases with and without options
+==================
+
+cdef extern from "numpy/arrayobject.h":
+    ctypedef class numpy.dtype [object PyArray_Descr, check_size ignore]:
+        pass
+ctypedef class X:
+    pass
+
+---
+
+(module
+  (cdef_extern_block
+    (string
+      (string_start)
+      (string_content)
+      (string_end))
+    (block
+      (ctypedef_class_definition
+        (dotted_name
+          (identifier)
+          (identifier))
+        (ctypedef_class_options
+          (identifier))
+        (block
+          (pass_statement)))))
+  (ctypedef_class_definition
+    (dotted_name
+      (identifier))
+    (block
+      (pass_statement))))
+
+==================
+Array sizes and template parameters in extern declarations
+==================
+
+cdef extern from "x.h":
+    int f(char *keywords[], int a[10], int b[N])
+    int values[CONST]
+    T get[T](T x)
+cdef void process(int a[N + 1][2])
+
+---
+
+(module
+  (cdef_extern_block
+    (string
+      (string_start)
+      (string_content)
+      (string_end))
+    (block
+      (c_function_declaration
+        (c_type
+          (primitive_type))
+        (identifier)
+        (c_declaration_parameters
+          (c_declaration_parameter
+            (c_type
+              (primitive_type)
+              (c_pointer_declarator))
+            (identifier)
+            (c_array_declarator))
+          (c_declaration_parameter
+            (c_type
+              (primitive_type))
+            (identifier)
+            (c_array_declarator
+              (integer)))
+          (c_declaration_parameter
+            (c_type
+              (primitive_type))
+            (identifier)
+            (c_array_declarator
+              (identifier)))))
+      (c_variable_declaration
+        (c_type
+          (primitive_type))
+        (c_declarator
+          (identifier)
+          (c_array_declarator
+            (identifier))))
+      (c_function_declaration
+        (c_type
+          (identifier))
+        (identifier)
+        (c_template_parameters
+          (template_parameter
+            (identifier)))
+        (c_declaration_parameters
+          (c_declaration_parameter
+            (c_type
+              (identifier))
+            (identifier))))))
+  (cdef_function_declaration
+    (c_type
+      (primitive_type))
+    (identifier)
+    (c_parameters
+      (c_parameter
+        (c_type
+          (primitive_type))
+        (identifier)
+        (c_array_declarator
+          (binary_operator
+            (identifier)
+            (integer)))
+        (c_array_declarator
+          (integer))))))
+
+==================
+Function type aliases
+==================
+
+ctypedef void freefunc(void *)
+ctypedef object GETF(array a, Py_ssize_t ix)
+ctypedef int (*fp)(int)
+ctypedef int name
+
+---
+
+(module
+  (ctypedef_statement
+    (c_function_type
+      (c_type
+        (primitive_type))
+      (identifier)
+      (c_declaration_parameters
+        (c_declaration_parameter
+          (c_type
+            (primitive_type)
+            (c_pointer_declarator))))))
+  (ctypedef_statement
+    (c_function_type
+      (c_type
+        (identifier))
+      (identifier)
+      (c_declaration_parameters
+        (c_declaration_parameter
+          (c_type
+            (identifier))
+          (identifier))
+        (c_declaration_parameter
+          (c_type
+            (identifier))
+          (identifier)))))
+  (ctypedef_statement
+    (c_function_pointer_type
+      (c_type
+        (primitive_type))
+      (identifier)
+      (c_parameters
+        (c_parameter
+          (c_type
+            (primitive_type))))))
+  (ctypedef_statement
+    (c_type
+      (primitive_type))
+    (identifier)))
+
+==================
+Untyped cdef attributes alongside typed variables
+==================
+
+cdef class SafeCallWrapper:
+    cdef method_object
+    cdef int x, y
+
+---
+
+(module
+  (cdef_class_definition
+    (identifier)
+    (block
+      (cdef_object_statement
+        (identifier))
+      (cdef_statement
+        (c_type
+          (primitive_type))
+        (c_declarator
+          (identifier))
+        (c_declarator
+          (identifier))))))
+
+==================
+Fused types use type syntax
+==================
+
+ctypedef fused mytype:
+    unsigned int
+    long long
+    int[:]
+
+---
+
+(module
+  (ctypedef_fused_definition
+    (identifier)
+    (block
+      (c_type
+        (type_qualifier)
+        (primitive_type))
+      (c_type
+        (primitive_type)
+        (primitive_type))
+      (c_type
+        (primitive_type)
+        (c_memoryview_declarator
+          (memoryview_slice))))))
+
+==================
+Typed parameters and memoryview strides
+==================
+
+def f(unsigned long long n, int[:, ::1] a):
+    pass
+cdef int g(unsigned long long n, int[::1, :] a):
+    cdef const unsigned long long x
+    cdef MyType y
+
+---
+
+(module
+  (function_definition
+    (identifier)
+    (parameters
+      (c_parameter
+        (c_type
+          (type_qualifier)
+          (primitive_type)
+          (primitive_type))
+        (identifier))
+      (c_parameter
+        (c_type
+          (primitive_type)
+          (c_memoryview_declarator
+            (memoryview_slice)
+            (memoryview_slice
+              (integer))))
+        (identifier)))
+    (block
+      (pass_statement)))
+  (cdef_function_definition
+    (c_type
+      (primitive_type))
+    (identifier)
+    (c_parameters
+      (c_parameter
+        (c_type
+          (type_qualifier)
+          (primitive_type)
+          (primitive_type))
+        (identifier))
+      (c_parameter
+        (c_type
+          (primitive_type)
+          (c_memoryview_declarator
+            (memoryview_slice
+              (integer))
+            (memoryview_slice)))
+        (identifier)))
+    (block
+      (cdef_statement
+        (c_type
+          (type_qualifier)
+          (type_qualifier)
+          (primitive_type)
+          (primitive_type))
+        (c_declarator
+          (identifier)))
+      (cdef_statement
+        (c_type
+          (identifier))
+        (c_declarator
+          (identifier))))))

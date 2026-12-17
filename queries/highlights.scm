@@ -171,7 +171,6 @@
   "case"
   "class"
   "continue"
-  "const"
   "def"
   "del"
   "elif"
@@ -213,3 +212,6 @@
   "ELIF"
   "ELSE"
 ] @keyword
+
+(primitive_type) @type.builtin
+(type_qualifier) @keyword.modifier
