@@ -7,6 +7,10 @@ on:
       - grammar.js
       - src/**
       - test/**
+      - queries/**
+      - scripts/**
+      - tree-sitter.json
+      - .github/workflows/ci.yml
       - bindings/**
       - binding.gyp
   pull_request:
@@ -14,6 +18,10 @@ on:
       - grammar.js
       - src/**
       - test/**
+      - queries/**
+      - scripts/**
+      - tree-sitter.json
+      - .github/workflows/ci.yml
       - bindings/**
       - binding.gyp
 
@@ -46,6 +54,13 @@ jobs:
           test-python: true
           test-go: true
           test-swift: true
+      - name: Check real Cython declarations
+        if: runner.os == 'Linux'
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_parse_real_corpus.py'
+          python3 -m pip install --only-binary=:all: --target "$RUNNER_TEMP/cython" Cython==3.2.4
+          python3 scripts/parse_real_corpus.py "$RUNNER_TEMP/cython/Cython/Includes" \
+            --expected-failures scripts/expected_failures.txt
       - name: Set up examples
         run: |-
           git clone https://github.com/numpy/numpy examples/numpy --single-branch --depth=1 --filter=blob:none
