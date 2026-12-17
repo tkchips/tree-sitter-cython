@@ -1656,13 +1656,18 @@ module.exports = grammar({
     ),
 
     cpp_class_definition: $ => prec(PREC.cdef + 1, seq(
-      'cdef',
+      field('storage', 'cdef'),
+      $._cpp_class,
+    )),
+
+    _cpp_class: $ => seq(
       'cppclass',
       field('name', $.identifier),
+      optional(field('cname', $.string)),
       optional(field('type_parameters', $.c_template_parameters)),
-      ':',
-      field('body', $._cpp_class_suite),
-    )),
+      optional(field('superclasses', $.argument_list)),
+      choice($._newline, seq(':', field('body', $._cpp_class_suite))),
+    ),
 
     _cpp_class_suite: $ => choice(
       seq($._indent, alias($._cpp_class_block, $.block)),
@@ -1672,10 +1677,18 @@ module.exports = grammar({
     _cpp_class_block: $ => seq(
       repeat(choice(
         $._statement,
+        alias($._cpp_class, $.cpp_class_definition),
+        alias($._decorated_cpp_method, $.decorated_definition),
         $._cpp_class_cython_declaration_statements,
         $._cpp_class_declaration_statements,
       )),
       $._dedent,
+    ),
+
+    _decorated_cpp_method: $ => seq(
+      repeat1($.decorator),
+      field('definition', $.c_function_declaration),
+      $._newline,
     ),
 
     _cpp_class_cython_declaration_statements: $ => seq(
