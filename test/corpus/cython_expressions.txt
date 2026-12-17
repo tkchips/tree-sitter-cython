@@ -1,0 +1,82 @@
+==================
+Address of a C lvalue and binary AND
+==================
+
+cdef int x; cdef int *p = &x
+f(&x, &self.attr, &arr[i])
+a & b & c
+&x + offset
+
+---
+
+(module
+  (cdef_statement
+    (c_type
+      (identifier))
+    (c_declarator
+      (identifier)))
+  (cdef_statement
+    (c_type
+      (identifier)
+      (c_pointer_declarator))
+    (c_declarator
+      (identifier)
+      (address_of_expression
+        (identifier))))
+  (call
+    (identifier)
+    (argument_list
+      (address_of_expression
+        (identifier))
+      (address_of_expression
+        (attribute
+          (identifier)
+          (identifier)))
+      (address_of_expression
+        (subscript
+          (identifier)
+          (identifier)))))
+  (binary_operator
+    (binary_operator
+      (identifier)
+      (identifier))
+    (identifier))
+  (binary_operator
+    (address_of_expression
+      (identifier))
+    (identifier)))
+
+==================
+Ascending and descending for-from loops
+==================
+
+for i from 0 <= i < n:
+    pass
+for i from n - 1 >= i >= 0 by 2:
+    pass
+else:
+    pass
+
+---
+
+(module
+  (for_from_statement
+    (identifier)
+    (integer)
+    (identifier)
+    (identifier)
+    (block
+      (pass_statement)))
+  (for_from_statement
+    (identifier)
+    (binary_operator
+      (identifier)
+      (integer))
+    (identifier)
+    (integer)
+    (integer)
+    (block
+      (pass_statement))
+    (else_clause
+      (block
+        (pass_statement)))))

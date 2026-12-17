@@ -289,6 +289,7 @@ module.exports = grammar({
     _compound_statement: $ => choice(
       $.if_statement,
       $.for_statement,
+      $.for_from_statement,
       $.while_statement,
       $.try_statement,
       $.with_statement,
@@ -371,6 +372,21 @@ module.exports = grammar({
       ':',
       field('body', $._suite),
       field('alternative', optional($.else_clause)),
+    ),
+
+    // Keep comparisons outside the bounds so the loop variable stays visible.
+    for_from_statement: $ => seq(
+      'for', field('target', $.identifier), 'from',
+      field('start', $.primary_expression),
+      choice(...['<', '>'].map(op => seq(
+        field('start_operator', choice(op, `${op}=`)),
+        field('bound', $.identifier),
+        field('end_operator', choice(op, `${op}=`)),
+      ))),
+      field('end', $.primary_expression),
+      optional(seq('by', field('step', $.primary_expression))),
+      ':', field('body', $._suite),
+      optional(field('alternative', $.else_clause)),
     ),
 
     while_statement: $ => seq(
@@ -781,6 +797,7 @@ module.exports = grammar({
       $.false,
       $.none,
       $.c_cast_expression,
+      $.address_of_expression,
       $.unary_operator,
       $.attribute,
       $.subscript,
@@ -845,6 +862,10 @@ module.exports = grammar({
     unary_operator: $ => prec(PREC.unary, seq(
       field('operator', choice('+', '-', '~')),
       field('argument', $.primary_expression),
+    )),
+
+    address_of_expression: $ => prec(PREC.unary, seq(
+      '&', field('argument', $.primary_expression),
     )),
 
     c_cast_expression: $ => prec(PREC.unary, seq(
