@@ -5,22 +5,33 @@ on:
     branches: [master]
     paths:
       - grammar.js
+      - eslint.config.mjs
+      - package.json
+      - package-lock.json
+      - .github/workflows/lint.yml
   pull_request:
     paths:
       - grammar.js
+      - eslint.config.mjs
+      - package.json
+      - package-lock.json
+      - .github/workflows/lint.yml
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
 jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           cache: npm
-          node-version: ${{vars.NODE_VERSION}}
+          node-version: 22
       - name: Install modules
-        run: npm ci --legacy-peer-deps
+        run: npm ci --legacy-peer-deps --ignore-scripts
       - name: Run ESLint
         run: npm run lint

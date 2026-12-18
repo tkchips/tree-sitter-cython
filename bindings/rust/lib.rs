@@ -1,4 +1,4 @@
-//! This crate provides Python language support for the [tree-sitter] parsing library.
+//! This crate provides Cython language support for the [tree-sitter] parsing library.
 //!
 //! Typically, you will use the [`LANGUAGE`] constant to add this language to a
 //! tree-sitter [`Parser`], and then use the parser to parse some code:
@@ -9,10 +9,10 @@
 //!         return x * 2
 //! "#;
 //! let mut parser = tree_sitter::Parser::new();
-//! let language = tree_sitter_python::LANGUAGE;
+//! let language = tree_sitter_cython::LANGUAGE;
 //! parser
 //!     .set_language(&language.into())
-//!     .expect("Error loading Python parser");
+//!     .expect("Error loading Cython parser");
 //! let tree = parser.parse(code, None).unwrap();
 //! assert!(!tree.root_node().has_error());
 //! ```
@@ -23,11 +23,11 @@
 use tree_sitter_language::LanguageFn;
 
 extern "C" {
-    fn tree_sitter_python() -> *const ();
+    fn tree_sitter_cython() -> *const ();
 }
 
 /// The tree-sitter [`LanguageFn`] for this grammar.
-pub const LANGUAGE: LanguageFn = unsafe { LanguageFn::from_raw(tree_sitter_python) };
+pub const LANGUAGE: LanguageFn = unsafe { LanguageFn::from_raw(tree_sitter_cython) };
 
 /// The content of the [`node-types.json`] file for this grammar.
 ///
@@ -36,6 +36,15 @@ pub const NODE_TYPES: &str = include_str!("../../src/node-types.json");
 
 /// The syntax highlighting query for this language.
 pub const HIGHLIGHTS_QUERY: &str = include_str!("../../queries/highlights.scm");
+
+/// The code folding query for this language.
+pub const FOLDS_QUERY: &str = include_str!("../../queries/folds.scm");
+
+/// The language injection query for this language.
+pub const INJECTIONS_QUERY: &str = include_str!("../../queries/injections.scm");
+
+/// The local scope query for this language.
+pub const LOCALS_QUERY: &str = include_str!("../../queries/locals.scm");
 
 /// The symbol tagging query for this language.
 pub const TAGS_QUERY: &str = include_str!("../../queries/tags.scm");
@@ -47,6 +56,6 @@ mod tests {
         let mut parser = tree_sitter::Parser::new();
         parser
             .set_language(&super::LANGUAGE.into())
-            .expect("Error loading Python parser");
+            .expect("Error loading Cython parser");
     }
 }

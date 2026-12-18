@@ -7,6 +7,10 @@ on:
       - grammar.js
       - src/**
       - test/**
+      - queries/**
+      - scripts/**
+      - tree-sitter.json
+      - .github/workflows/ci.yml
       - bindings/**
       - binding.gyp
   pull_request:
@@ -14,12 +18,19 @@ on:
       - grammar.js
       - src/**
       - test/**
+      - queries/**
+      - scripts/**
+      - tree-sitter.json
+      - .github/workflows/ci.yml
       - bindings/**
       - binding.gyp
 
 concurrency:
   group: ${{github.workflow}}-${{github.ref}}
   cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
 jobs:
   test:
@@ -28,33 +39,39 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # Node 22 bundles node-gyp 11, which cannot detect Visual Studio 18.
+        os: [ubuntu-latest, windows-2022, macos-latest]
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       - name: Set up tree-sitter
         uses: tree-sitter/setup-action/cli@v2
-      - name: Run tests
-        uses: tree-sitter/parser-test-action@v2
         with:
+          tree-sitter-ref: v0.25.9
+      - name: Generate parser for this revision
+        run: tree-sitter generate
+      - name: Test grammar and editor queries
+        run: tree-sitter test
+      - name: Test Node.js binding
+        uses: tree-sitter/parser-test-action/node@v3
+        with:
+          node-version: 22
+      - name: Test Rust, Python and Go bindings
+        if: runner.os == 'Linux'
+        uses: tree-sitter/parser-test-action@v3
+        with:
+          generate: false
           test-rust: true
-          test-node: true
+          test-parser: false
           test-python: true
           test-go: true
-          test-swift: true
-      - name: Set up examples
-        run: |-
-          git clone https://github.com/numpy/numpy examples/numpy --single-branch --depth=1 --filter=blob:none
-          git clone https://github.com/django/django examples/django --single-branch --depth=1 --filter=blob:none
-          git clone https://github.com/pallets/flask examples/flask --single-branch --depth=1 --filter=blob:none
-          git clone https://github.com/python/cpython examples/cpython --single-branch --depth=1 --filter=blob:none
-      - name: Parse examples
-        uses: tree-sitter/parse-action@v4
-        with:
-          files: |
-            examples/**/*.py
-            !examples/cpython/Lib/test/test_annotationlib.py
-            !examples/cpython/Lib/test/test_compile.py
-            !examples/cpython/Lib/test/test_type_params.py
-          invalid-files: |
-            examples/cpython/Lib/test/tokenizedata/badsyntax_3131.py
+      - name: Test Swift binding
+        if: runner.os == 'macOS'
+        uses: tree-sitter/parser-test-action/swift@v3
+      - name: Check real Cython declarations
+        if: runner.os == 'Linux'
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_parse_real_corpus.py'
+          python3 -m pip install --only-binary=:all: --target "$RUNNER_TEMP/cython" Cython==3.2.4
+          python3 scripts/parse_real_corpus.py "$RUNNER_TEMP/cython/Cython/Includes" \
+            --expected-failures scripts/expected_failures.txt

@@ -1,0 +1,51 @@
+name: Update generated parser
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: generated-parser-master
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  regenerate:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out master
+        uses: actions/checkout@v5
+        with:
+          ref: master
+      - name: Set up tree-sitter
+        uses: tree-sitter/setup-action/cli@v2
+        with:
+          tree-sitter-ref: v0.25.9
+      - name: Generate, test, and commit parser artifacts
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for attempt in 1 2 3; do
+            # Use the branch tip, not the push event's SHA. Another PR may have merged.
+            git fetch --no-tags origin refs/heads/master
+            git switch --detach FETCH_HEAD
+            tree-sitter generate
+            git add -- src/parser.c src/grammar.json src/node-types.json
+            if git diff --cached --quiet; then
+              echo 'Parser artifacts are already current.'
+              exit 0
+            fi
+            tree-sitter test
+            git commit -m 'chore(parser): regenerate parser artifacts'
+            if git push origin HEAD:refs/heads/master; then
+              exit 0
+            fi
+            echo "::warning::Push attempt $attempt failed; will recheck master."
+          done
+          echo '::error::Could not update master. Check branch rules and Actions write permissions.'
+          exit 1

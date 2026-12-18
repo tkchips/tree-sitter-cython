@@ -4,16 +4,33 @@ on:
   push:
     branches: [master]
     paths:
+      - grammar.js
       - src/scanner.c
+      - tree-sitter.json
+      - .github/workflows/fuzz.yml
   pull_request:
     paths:
+      - grammar.js
       - src/scanner.c
+      - tree-sitter.json
+      - .github/workflows/fuzz.yml
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
 jobs:
   fuzz:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
+      - name: Set up tree-sitter
+        uses: tree-sitter/setup-action/cli@v2
+        with:
+          tree-sitter-ref: v0.25.9
+      - name: Generate parser for this revision
+        run: tree-sitter generate
       - name: Run fuzzer
         uses: tree-sitter/fuzz-action@v4
+        with:
+          tree-sitter-version: v0.25.9

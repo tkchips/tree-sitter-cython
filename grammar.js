@@ -39,7 +39,7 @@ const PREC = {
 const SEMICOLON = ';';
 
 module.exports = grammar({
-  name: 'python',
+  name: 'cython',
 
   extras: $ => [
     $.comment,
@@ -49,6 +49,8 @@ module.exports = grammar({
 
   conflicts: $ => [
     [$.primary_expression, $.pattern],
+    [$.dotted_name, $.primary_expression, $.c_type, $._implicit_return_name],
+    [$.dotted_name, $.c_type, $._implicit_return_name],
     [$.primary_expression, $.list_splat_pattern],
     [$.tuple, $.tuple_pattern],
     [$.list, $.list_pattern],
@@ -57,23 +59,8 @@ module.exports = grammar({
     [$.print_statement, $.primary_expression],
     [$.type_alias_statement, $.primary_expression],
     [$.match_statement, $.primary_expression],
-    // Cython conflicts
-    [$.cimport_statement, $.primary_expression],
-    [$.cimport_from_statement, $.import_from_statement],
-    [$.cdef_statement, $.primary_expression],
-    [$.cdef_statement, $.cdef_function_definition],
-    [$.cdef_statement, $.cdef_class_definition],
-    [$.cdef_statement, $.cpp_class_definition],
-    [$.cdef_statement, $.cdef_extern_block],
-    [$.c_parameter, $.primary_expression],
-    [$.ctypedef_statement, $.primary_expression],
-    [$.ctypedef_statement, $.ctypedef_struct_definition],
-    [$.ctypedef_statement, $.ctypedef_fused_definition],
-    [$.cython_def_statement, $.primary_expression],
-    [$.cython_if_statement, $.primary_expression],
-    [$.cython_include_statement, $.primary_expression],
-    [$.cython_property_definition, $.primary_expression],
-    [$.primary_expression, $.cpp_constructor_declaration],
+    // T f[N] can introduce either an array or a template function.
+    [$.primary_expression, $.template_parameter],
   ],
 
   supertypes: $ => [
@@ -170,6 +157,9 @@ module.exports = grammar({
       // Cython simple statements
       $.cimport_statement,
       $.cimport_from_statement,
+      $.cdef_attribute_declaration,
+      $.cdef_object_statement,
+      $.cdef_function_declaration,
       $.cdef_statement,
       $.ctypedef_statement,
       $.cython_def_statement,
@@ -304,6 +294,7 @@ module.exports = grammar({
     _compound_statement: $ => choice(
       $.if_statement,
       $.for_statement,
+      $.for_from_statement,
       $.while_statement,
       $.try_statement,
       $.with_statement,
@@ -312,11 +303,19 @@ module.exports = grammar({
       $.decorated_definition,
       $.match_statement,
       // Cython compound statements
+      $.cdef_block,
       $.cdef_function_definition,
       $.cdef_class_definition,
       $.cpp_class_definition,
+      $.ctypedef_struct_declaration,
       $.ctypedef_struct_definition,
+      $.ctypedef_enum_definition,
       $.ctypedef_fused_definition,
+      $.ctypedef_class_definition,
+      $.cdef_struct_definition,
+      $.cdef_union_definition,
+      $.c_struct_definition,
+      $.cdef_enum_definition,
       $.cdef_extern_block,
       $.cython_if_statement,
       $.cython_property_definition,
@@ -379,6 +378,21 @@ module.exports = grammar({
       ':',
       field('body', $._suite),
       field('alternative', optional($.else_clause)),
+    ),
+
+    // Keep comparisons outside the bounds so the loop variable stays visible.
+    for_from_statement: $ => seq(
+      'for', field('target', $.identifier), 'from',
+      field('start', $.primary_expression),
+      choice(...['<', '>'].map(op => seq(
+        field('start_operator', choice(op, `${op}=`)),
+        field('bound', $.identifier),
+        field('end_operator', choice(op, `${op}=`)),
+      ))),
+      field('end', $.primary_expression),
+      optional(seq('by', field('step', $.primary_expression))),
+      ':', field('body', $._suite),
+      optional(field('alternative', $.else_clause)),
     ),
 
     while_statement: $ => seq(
@@ -523,7 +537,7 @@ module.exports = grammar({
 
     argument_list: $ => seq(
       '(',
-      optional(commaSep1(
+      optional(seq(commaSep1(
         choice(
           $.expression,
           $.list_splat,
@@ -531,8 +545,7 @@ module.exports = grammar({
           alias($.parenthesized_list_splat, $.parenthesized_expression),
           $.keyword_argument,
         ),
-      )),
-      optional(','),
+      ), optional(','))),
       ')',
     ),
 
@@ -542,6 +555,7 @@ module.exports = grammar({
         $.class_definition,
         $.function_definition,
         $.cdef_function_definition,
+        seq($.cdef_function_declaration, $._newline),
         $.cdef_class_definition,
       )),
     ),
@@ -676,6 +690,11 @@ module.exports = grammar({
     ),
 
     parameter: $ => choice(
+      alias($._def_c_parameter, $.c_parameter),
+      $._python_parameter,
+    ),
+
+    _python_parameter: $ => choice(
       $.identifier,
       $.typed_parameter,
       $.default_parameter,
@@ -685,6 +704,18 @@ module.exports = grammar({
       $.keyword_separator,
       $.positional_separator,
       $.dictionary_splat_pattern,
+    ),
+
+    _def_c_type: $ => buildCType($, {
+      allowGroupedTypes: false,
+    }),
+
+    _def_c_parameter: $ => seq(
+      field('type', alias($._def_c_type, $.c_type)),
+      field('name', $.identifier),
+      repeat(field('suffix', $.c_array_declarator)),
+      optional(seq('not', field('not_none', $.none))),
+      optional(seq('=', field('default', $.expression))),
     ),
 
     pattern: $ => choice(
@@ -771,6 +802,9 @@ module.exports = grammar({
       $.true,
       $.false,
       $.none,
+      $.c_cast_expression,
+      $.address_of_expression,
+      $.new_expression,
       $.unary_operator,
       $.attribute,
       $.subscript,
@@ -835,6 +869,23 @@ module.exports = grammar({
     unary_operator: $ => prec(PREC.unary, seq(
       field('operator', choice('+', '-', '~')),
       field('argument', $.primary_expression),
+    )),
+
+    new_expression: $ => prec(PREC.call, seq(
+      'new', field('type', choice($.identifier, $.dotted_name, $.template_type)),
+      field('arguments', $.argument_list),
+    )),
+
+    address_of_expression: $ => prec(PREC.unary, seq(
+      '&', field('argument', $.primary_expression),
+    )),
+
+    c_cast_expression: $ => prec(PREC.unary, seq(
+      '<',
+      field('type', choice($.c_function_pointer_type, $.c_type)),
+      optional(field('optional', alias('?', $.identifier))),
+      '>',
+      field('value', $.primary_expression),
     )),
 
     _not_in: _ => seq('not', 'in'),
@@ -936,7 +987,7 @@ module.exports = grammar({
     attribute: $ => prec(PREC.call, seq(
       field('object', $.primary_expression),
       '.',
-      field('attribute', $.identifier),
+      field('attribute', choice($.identifier, alias('as', $.identifier))),
     )),
 
     subscript: $ => prec(PREC.call, seq(
@@ -1213,6 +1264,7 @@ module.exports = grammar({
           'async',
           'await',
           // Cython keywords
+          'new',
           'cdef',
           'cpdef',
           'cimport',
@@ -1224,6 +1276,8 @@ module.exports = grammar({
           'inline',
           'api',
           'extern',
+          'noexcept',
+          'packed',
           'struct',
           'union',
           'enum',
@@ -1286,89 +1340,222 @@ module.exports = grammar({
 
     // --- Phase 2: C type system and cdef variable declarations ---
 
-    c_type: $ => {
-      const keyword = value => alias(value, $.identifier);
-      const integer_type = choice(
-        keyword('char'),
-        keyword('short'),
-        seq(keyword('short'), keyword('int')),
-        keyword('int'),
-        keyword('long'),
-        seq(keyword('long'), keyword('int')),
-        seq(keyword('long'), keyword('long')),
-        seq(keyword('long'), keyword('long'), keyword('int')),
-      );
-      const numeric_type = choice(
-        integer_type,
-        keyword('float'),
-        keyword('double'),
-        seq(keyword('long'), keyword('double')),
-      );
+    c_type: $ => buildCType($),
 
-      return prec.right(PREC.c_type, seq(
-        optional(keyword('const')),
-        choice(
-          seq(choice(keyword('unsigned'), keyword('signed')), choice(integer_type, $.identifier)),
-          numeric_type,
-          keyword('void'),
-          keyword('bint'),
-          $.identifier,
-        ),
-        optional(field('suffix', choice(
-          $.c_pointer_declarator,
-          $.c_reference_declarator,
-          $.c_memoryview_declarator,
-        ))),
-      ));
-    },
+    template_type: $ => prec(PREC.c_type, seq(
+      field('name', choice($.identifier, $.dotted_name)),
+      field('arguments', $.type_argument_list),
+    )),
 
-    c_pointer_declarator: _ => prec(PREC.c_type, repeat1('*')),
+    type_argument_list: $ => seq(
+      '[', commaSep1(choice($.c_type, $.c_function_pointer_type)),
+      repeat(seq(',', $.buffer_option)), optional(','), ']',
+    ),
 
-    c_reference_declarator: _ => prec(PREC.c_type, '&'),
+    buffer_option: $ => seq(
+      field('name', $.identifier), '=', field('value', $.expression),
+    ),
+
+    c_tuple_type: $ => seq(
+      '(',
+      $.c_type,
+      ',',
+      commaSep1($.c_type),
+      optional(','),
+      ')',
+    ),
+
+    parenthesized_c_type: $ => seq(
+      '(',
+      $.c_type,
+      ')',
+    ),
+
+    // In extern suites the expression lexer can also emit the power token.
+    c_pointer_declarator: $ => prec(PREC.c_type, repeat1(seq(
+      choice('*', '**'), optional(alias('const', $.type_qualifier)),
+    ))),
+
+    c_reference_declarator: _ => prec(PREC.c_type, choice('&', '&&')),
 
     c_memoryview_declarator: $ => seq(
       '[',
-      commaSep1($._memoryview_slice),
+      commaSep1($.memoryview_slice),
       ']',
     ),
 
-    _memoryview_slice: $ => choice(
+    memoryview_slice: $ => seq(
       ':',
-      seq(':', ':', $.expression),
+      optional(seq(':', field('step', $.expression))),
     ),
 
-    c_declarator: $ => seq(
+    c_declarator: $ => choice(
+      seq(
+        field('function_pointer', $.c_function_pointer_declarator),
+        optional(seq('=', field('value', $.expression))),
+      ),
+      $._c_simple_declarator,
+    ),
+
+    _c_simple_declarator: $ => seq(
+      optional(field('prefix', $.c_pointer_declarator)),
+      field('name', choice($.identifier, alias('as', $.identifier))),
+      optional(field('cname', $.string)),
+      optional(field('suffix', repeat1($.c_array_declarator))),
+      optional(seq('=', field('value', $.expression))),
+    ),
+
+    c_function_pointer_declarator: $ => seq(
+      '(',
+      '*',
       field('name', $.identifier),
+      ')',
+      field('parameters', $.c_declaration_parameters),
+      optional($._c_function_modifiers),
+    ),
+
+    c_array_declarator: $ => seq(
+      '[',
+      optional(field('size', $.expression)),
+      ']',
+    ),
+
+    // A numeric dimension can also precede the name (int[4] buf).
+    _c_type_array: $ => seq('[', optional(field('size', $.integer)), ']'),
+
+    cdef_object_statement: $ => seq(
+      field('storage', 'cdef'), field('name', $.identifier),
       optional(seq('=', field('value', $.expression))),
     ),
 
     cdef_statement: $ => prec(PREC.cdef, seq(
-      'cdef',
-      optional(choice('readonly', 'public')),
+      field('storage', 'cdef'),
+      optional(field('visibility', choice('readonly', 'public'))),
       field('type', $.c_type),
       commaSep1(field('declarator', $.c_declarator)),
+    )),
+
+    cdef_attribute_declaration: $ => prec(PREC.cdef + 1, seq(
+      field('storage', 'cdef'),
+      field('visibility', choice('public', 'readonly')),
+      field('name', $.identifier),
     )),
 
     // bare typed declarations inside extern/struct blocks: `int x`
     c_variable_declaration: $ => prec(PREC.c_type, seq(
+      optional(field('visibility', choice('public', 'readonly'))),
       field('type', $.c_type),
       commaSep1(field('declarator', $.c_declarator)),
     )),
 
+    c_variable_declaration_without_function_pointer: $ => prec(PREC.c_type, seq(
+      field('type', $.c_type),
+      commaSep1(field('declarator', $._c_simple_declarator)),
+    )),
+
+    cdef_block: $ => prec(PREC.cdef + 1, seq(
+      field('storage', 'cdef'),
+      optional(field('visibility', choice('public', 'readonly'))),
+      ':',
+      field('body', $._cython_extern_suite),
+    )),
+
+    cdef_struct_definition: $ => prec(PREC.cdef + 1, seq(
+      'cdef',
+      optional(field('modifier', alias('packed', $.identifier))),
+      field('kind', alias('struct', $.identifier)),
+      field('name', $.identifier),
+      optional(field('cname', $.string)),
+      ':',
+      field('body', $._cython_extern_suite),
+    )),
+
+    cdef_union_definition: $ => prec(PREC.cdef + 1, seq(
+      field('storage', 'cdef'),
+      $._c_union,
+    )),
+
+    _c_union: $ => seq(
+      field('kind', alias('union', $.identifier)),
+      field('name', $.identifier),
+      ':',
+      field('body', $._cython_extern_suite),
+    ),
+
+    c_struct_definition: $ => prec(PREC.cdef + 1, seq(
+      field('kind', alias('struct', $.identifier)),
+      field('name', $.identifier),
+      ':',
+      field('body', $._cython_extern_suite),
+    )),
+
+    cdef_enum_definition: $ => prec(PREC.cdef + 1, seq(
+      field('storage', choice('cdef', 'cpdef')),
+      $._c_enum,
+    )),
+
+    _c_enum: $ => seq(
+      'enum',
+      choice(
+        seq(
+          field('scoped', 'class'), field('name', $.identifier),
+          optional(seq('(', field('underlying_type', $.c_type), ')')),
+        ),
+        optional(field('name', $.identifier)),
+      ),
+      ':',
+      field('body', $._c_enum_suite),
+    ),
+
+    c_enum_member: $ => seq(
+      field('name', $.identifier),
+      optional(seq('=', field('value', $.expression))),
+    ),
+
+    _c_enum_members: $ => seq(
+      commaSep1($.c_enum_member),
+      optional(','),
+    ),
+
+    _c_enum_suite: $ => choice(
+      alias($._inline_enum_block, $.block),
+      seq($._indent, alias($._c_enum_block, $.block)),
+      alias($._newline, $.block),
+    ),
+
+    _inline_enum_block: $ => seq($._c_enum_members, $._newline),
+
+    _c_enum_block: $ => seq(
+      repeat(seq($._c_enum_members, $._newline)),
+      $._dedent,
+    ),
+
     // --- Phase 3: cdef/cpdef function definitions ---
 
-    cdef_function_definition: $ => prec(PREC.cdef + 1, seq(
-      choice('cdef', 'cpdef'),
-      optional('inline'),
-      optional('api'),
+    _cdef_function_signature: $ => prec(PREC.cdef + 2, seq(
+      field('storage', choice('cdef', 'cpdef')),
+      optional(field('inline', 'inline')),
+      optional(field('api', 'api')),
       optional(field('return_type', $.c_type)),
       field('name', $.identifier),
-      field('parameters', $.c_parameters),
-      optional('nogil'),
-      optional(field('except_clause', $.cdef_except_clause)),
+      optional(field('cname', $.string)),
+      choice(
+        field('parameters', $.c_parameters),
+        seq(
+          field('type_parameters', $.c_template_parameters),
+          field('parameters', $.c_declaration_parameters),
+        ),
+      ),
+      optional($._c_function_modifiers),
+    )),
+
+    cdef_function_definition: $ => prec(PREC.cdef + 1, seq(
+      $._cdef_function_signature,
       ':',
       field('body', $._suite),
     )),
+
+    cdef_function_declaration: $ => $._cdef_function_signature,
 
     c_parameters: $ => seq(
       '(',
@@ -1383,38 +1570,73 @@ module.exports = grammar({
     ),
 
     _c_parameters_list: $ => seq(
-      commaSep1($.c_parameter),
+      commaSep1(choice($.c_parameter, $.c_variadic_parameter)),
       optional(','),
     ),
 
     _c_declaration_parameters_list: $ => seq(
-      commaSep1($.c_declaration_parameter),
+      commaSep1(choice($.c_declaration_parameter, $.c_variadic_parameter)),
       optional(','),
     ),
 
+    _c_function_pointer_parameters_list: $ => seq(
+      commaSep1(choice(
+        alias($.c_declaration_parameter, $.c_parameter),
+        $.c_variadic_parameter,
+      )),
+      optional(','),
+    ),
+
+    c_function_pointer_parameters: $ => seq(
+      '(',
+      optional($._c_function_pointer_parameters_list),
+      ')',
+    ),
+
+    _named_c_parameter: $ => seq(
+      field('type', $.c_type),
+      field('name', $.identifier),
+      repeat(field('suffix', $.c_array_declarator)),
+      optional(seq('=', field('default', choice($.expression, '*')))),
+    ),
+
+    // Only unambiguous C types may omit the name here: a bare identifier
+    // such as self is a Python-style parameter, not an unnamed type.
+    _unnamed_c_type: $ => choice(
+      alias(choice('int', 'char', 'short', 'long', 'double', 'float', 'bint', 'void'), $.primitive_type),
+      prec(PREC.c_type, seq(
+        choice($.template_type, $.identifier),
+        field('suffix', choice($.c_reference_declarator, $.c_pointer_declarator)),
+      )),
+    ),
+
     c_parameter: $ => choice(
+      $._named_c_parameter,
+      field('type', alias($._unnamed_c_type, $.c_type)),
+      seq(field('name', $.identifier), '=', field('default', '*')),
       seq(
-        field('type', $.c_type),
-        field('name', $.identifier),
+        field('type', $.c_function_pointer_type),
         optional(seq('=', field('default', $.expression))),
       ),
-      $.parameter,
+      $._python_parameter,
     ),
 
     c_declaration_parameter: $ => choice(
       seq(
-        field('type', $.c_type),
-        field('name', $.identifier),
+        field('type', $.c_function_pointer_type),
         optional(seq('=', field('default', $.expression))),
       ),
+      $._named_c_parameter,
       seq(
         field('type', $.c_type),
         optional(seq('=', field('default', $.expression))),
       ),
-      $.parameter,
+      $._python_parameter,
     ),
 
-    cdef_except_clause: $ => seq(
+    c_variadic_parameter: _ => '...',
+
+    cdef_except_clause: $ => prec.left(seq(
       'except',
       choice(
         '+',
@@ -1422,15 +1644,46 @@ module.exports = grammar({
         seq(optional('?'), $.expression),
         '*',
       ),
+    )),
+
+    c_noexcept_clause: $ => alias('noexcept', $.identifier),
+
+    _c_function_modifiers: $ => choice(
+      seq(
+        field('noexcept', $.c_noexcept_clause),
+        optional(field('nogil', alias('nogil', $.identifier))),
+        optional(field('except_clause', $.cdef_except_clause)),
+      ),
+      seq(
+        'with',
+        field('gil', alias('gil', $.identifier)),
+        optional(field('except_clause', $.cdef_except_clause)),
+      ),
+      seq(
+        field('nogil', alias('nogil', $.identifier)),
+        optional(field('except_clause', $.cdef_except_clause)),
+      ),
+      seq(
+        field('except_clause', $.cdef_except_clause),
+        optional(choice(
+          field('nogil', alias('nogil', $.identifier)),
+          seq('with', field('gil', alias('gil', $.identifier))),
+        )),
+      ),
     ),
 
-    // bare function declarations inside extern blocks: `double sin(double x)`
-    c_function_declaration: $ => prec(PREC.cdef, seq(
+    // bare function declarations inside extern blocks: `T sin[T](T x)`
+    c_function_declaration: $ => $._c_function_signature,
+
+    _c_function_signature: $ => prec(PREC.cdef, seq(
+      optional(field('extern', 'extern')),
+      optional(field('inline', 'inline')),
       field('return_type', $.c_type),
       field('name', $.identifier),
+      optional(field('cname', $.string)),
+      optional(field('type_parameters', $.c_template_parameters)),
       field('parameters', $.c_declaration_parameters),
-      optional('nogil'),
-      optional(field('except_clause', $.cdef_except_clause)),
+      optional($._c_function_modifiers),
     )),
 
     // Custom suite for cdef extern blocks and ctypedef struct/union/enum bodies
@@ -1443,13 +1696,30 @@ module.exports = grammar({
     _cython_extern_block: $ => seq(
       repeat(choice(
         $._statement,
+        alias($._cpp_class, $.cpp_class_definition),
+        alias($._c_enum, $.cdef_enum_definition),
+        alias($._c_union, $.cdef_union_definition),
         $._cython_declaration_statements,
       )),
       $._dedent,
     ),
 
+    // An external prototype may omit its return type. Keep this alternative
+    // out of cppclass bodies, where the same syntax declares a constructor.
+    _implicit_return_name: $ => prec(PREC.c_type, $.identifier),
+
+    _implicit_return_prototype: $ => prec(PREC.c_type, seq(
+      field('name', $._implicit_return_name),
+      field('parameters', $.c_declaration_parameters),
+      optional($._c_function_modifiers),
+    )),
+
     _cython_declaration_statements: $ => seq(
-      sep1(choice($.c_function_declaration, $.c_variable_declaration), SEMICOLON),
+      sep1(choice(
+        $.c_function_declaration,
+        alias($._implicit_return_prototype, $.c_function_declaration),
+        $.c_variable_declaration,
+      ), SEMICOLON),
       optional(SEMICOLON),
       $._newline,
     ),
@@ -1457,7 +1727,7 @@ module.exports = grammar({
     // --- Phase 4: cdef class definitions ---
 
     cdef_class_definition: $ => seq(
-      'cdef',
+      field('storage', 'cdef'),
       'class',
       field('name', $.identifier),
       field('superclasses', optional($.argument_list)),
@@ -1466,13 +1736,18 @@ module.exports = grammar({
     ),
 
     cpp_class_definition: $ => prec(PREC.cdef + 1, seq(
-      'cdef',
+      field('storage', 'cdef'),
+      $._cpp_class,
+    )),
+
+    _cpp_class: $ => seq(
       'cppclass',
       field('name', $.identifier),
+      optional(field('cname', $.string)),
       optional(field('type_parameters', $.c_template_parameters)),
-      ':',
-      field('body', $._cpp_class_suite),
-    )),
+      optional(field('superclasses', $.argument_list)),
+      choice($._newline, seq(':', field('body', $._cpp_class_suite))),
+    ),
 
     _cpp_class_suite: $ => choice(
       seq($._indent, alias($._cpp_class_block, $.block)),
@@ -1482,10 +1757,29 @@ module.exports = grammar({
     _cpp_class_block: $ => seq(
       repeat(choice(
         $._statement,
-        $._cython_declaration_statements,
+        alias($._cpp_class, $.cpp_class_definition),
+        alias($._decorated_cpp_method, $.decorated_definition),
+        $._cpp_class_cython_declaration_statements,
         $._cpp_class_declaration_statements,
       )),
       $._dedent,
+    ),
+
+    _decorated_cpp_method: $ => seq(
+      repeat1($.decorator),
+      field('definition', $.c_function_declaration),
+      $._newline,
+    ),
+
+    _cpp_method: $ => seq(
+      $._c_function_signature,
+      optional(field('qualifier', alias('const', $.type_qualifier))),
+    ),
+
+    _cpp_class_cython_declaration_statements: $ => seq(
+      sep1(choice(alias($._cpp_method, $.c_function_declaration), $.c_variable_declaration_without_function_pointer), SEMICOLON),
+      optional(SEMICOLON),
+      $._newline,
     ),
 
     _cpp_class_declaration_statements: $ => seq(
@@ -1497,28 +1791,29 @@ module.exports = grammar({
       $._newline,
     ),
 
-    cpp_constructor_declaration: $ => seq(
+    cpp_constructor_declaration: $ => prec(PREC.c_type + 1, seq(
       field('name', $.identifier),
       field('parameters', $.c_declaration_parameters),
-      optional(field('except_clause', $.cdef_except_clause)),
-    ),
+      optional($._c_function_modifiers),
+    )),
 
-    cpp_operator_declaration: $ => seq(
+    cpp_operator_declaration: $ => prec(PREC.c_type + 1, seq(
       optional(field('return_type', $.c_type)),
       field('operator', $.cpp_operator),
       optional(field('type_parameters', $.c_template_parameters)),
       field('parameters', $.c_declaration_parameters),
-      optional(field('except_clause', $.cdef_except_clause)),
-    ),
+      optional($._c_function_modifiers),
+      optional(field('qualifier', alias('const', $.type_qualifier))),
+    )),
 
     cpp_operator: $ => seq(
       'operator',
       choice(
         '+', '-', '*', '/', '%', '^', // Arithmetic
-        '&', '|', '~', '!', //Bitwise
+        '&', '|', '~', '!', // Bitwise
         '=', // Assignmnet
         '<', '>', '==', '!=', '<=', '>=', // Comparison
-        '<<', '>>', // Shift        
+        '<<', '>>', // Shift
         '++', '--', // Increment
         ',', seq('(', ')'), seq('[', ']'), // Access
         $.c_type,
@@ -1527,52 +1822,113 @@ module.exports = grammar({
 
     c_template_parameters: $ => seq(
       '[',
-      commaSep1(choice(
-        $.identifier,
-        $.default_type_parameter,
-      )),
+      commaSep1($.template_parameter),
       optional(','),
       ']',
     ),
 
-    default_type_parameter: $ => seq(
-      field('name', $.identifier),
-      '=',
-      '*',
+    template_parameter: $ => seq(
+      field('name', choice($.identifier, $.template_type)),
+      optional(seq('=', field('default', '*'))),
     ),
 
     // --- Phase 5: ctypedef ---
 
-    ctypedef_statement: $ => seq(
+    ctypedef_statement: $ => prec(PREC.cdef, seq(
       'ctypedef',
-      field('type', $.c_type),
+      choice(
+        field('type', $.c_function_type),
+        field('type', $.c_function_pointer_type),
+        seq(
+          field('type', $.c_type),
+          field('name', $.identifier),
+          optional(field('cname', $.string)),
+        ),
+      ),
+    )),
+
+    c_function_type: $ => seq(
+      field('return_type', $.c_type),
       field('name', $.identifier),
+      optional(field('cname', $.string)),
+      field('parameters', $.c_declaration_parameters),
+      optional($._c_function_modifiers),
     ),
+
+    c_function_pointer_type: $ => prec(PREC.cdef + 1, seq(
+      field('return_type', $.c_type),
+      '(',
+      '*',
+      optional(seq(field('name', $.identifier), optional(field('cname', $.string)))),
+      ')',
+      field('parameters', alias($.c_function_pointer_parameters, $.c_parameters)),
+      optional($._c_function_modifiers),
+    )),
+
+    ctypedef_struct_declaration: $ => prec(PREC.cdef, seq(
+      'ctypedef',
+      $._ctypedef_struct_head,
+      optional(field('cname', $.string)),
+    )),
 
     ctypedef_struct_definition: $ => prec(PREC.cdef + 1, seq(
       'ctypedef',
+      $._ctypedef_struct_head,
+      optional(field('cname', $.string)),
+      ':',
+      field('body', $._cython_extern_suite),
+    )),
+
+    ctypedef_enum_definition: $ => prec(PREC.cdef + 2, seq(
+      'ctypedef',
+      field('kind', alias('enum', $.identifier)),
+      field('name', $.identifier),
+      ':',
+      field('body', $._c_enum_suite),
+    )),
+
+    _ctypedef_struct_head: $ => seq(
       field('kind', choice(
         alias('struct', $.identifier),
         alias('union', $.identifier),
         alias('enum', $.identifier),
       )),
       field('name', $.identifier),
-      ':',
-      field('body', $._cython_extern_suite),
-    )),
+    ),
+
+    ctypedef_class_definition: $ => seq(
+      'ctypedef', optional(field('extern', 'extern')), 'class', field('name', $.dotted_name),
+      optional(field('superclasses', $.argument_list)),
+      optional(field('options', $.ctypedef_class_options)),
+      choice($._newline, seq(':', field('body', $._cython_extern_suite))),
+    ),
+
+    ctypedef_class_options: $ => seq(
+      '[', commaSep1(choice(
+        seq('object', field('cname', $.identifier)),
+        seq('type', field('type', $.identifier)),
+        seq('check_size', field('check_size', choice('ignore', 'warn', 'error'))),
+      )), optional(','), ']',
+    ),
 
     ctypedef_fused_definition: $ => seq(
       'ctypedef',
       'fused',
       field('name', $.identifier),
       ':',
-      field('body', $._suite),
+      $._indent,
+      field('body', alias($._fused_type_block, $.block)),
+    ),
+
+    _fused_type_block: $ => seq(
+      repeat1(seq($.c_type, $._newline)),
+      $._dedent,
     ),
 
     // --- Phase 6: cdef extern blocks ---
     // e.g. cdef extern from "<vector>" namespace "std" nogil:
     cdef_extern_block: $ => prec(PREC.cdef + 1, seq(
-      'cdef',
+      field('storage', 'cdef'),
       'extern',
       optional(seq(
         'from',
@@ -1582,7 +1938,7 @@ module.exports = grammar({
         'namespace',
         field('namespace', $.string),
       )),
-      optional('nogil'),
+      optional(field('nogil', 'nogil')),
       ':',
       field('body', $._cython_extern_suite),
     )),
@@ -1656,4 +2012,62 @@ function commaSep1(rule) {
  */
 function sep1(rule, separator) {
   return seq(rule, repeat(seq(separator, rule)));
+}
+
+/**
+ * Creates a C type rule, with minor context-dependent switches.
+ *
+ * @param {GrammarSymbols<string>} $
+ * @param {{
+ *   allowGroupedTypes?: boolean,
+ * }} [options]
+ *
+ * @returns {Rule}
+ */
+function buildCType($, options = {}) {
+  const {
+    allowGroupedTypes = true,
+  } = options;
+
+  const keyword = value => alias(value, $.primitive_type);
+  const complex_keyword = alias(token(prec(1, 'complex')), $.primitive_type);
+  const integer_type = choice(
+    keyword('char'),
+    keyword('short'),
+    seq(keyword('short'), keyword('int')),
+    keyword('int'),
+    keyword('long'),
+    seq(keyword('long'), keyword('int')),
+    seq(keyword('long'), keyword('long')),
+    seq(keyword('long'), keyword('long'), keyword('int')),
+  );
+  const numeric_type = choice(
+    integer_type,
+    seq(keyword('float'), complex_keyword),
+    seq(keyword('double'), complex_keyword),
+    seq(keyword('long'), keyword('double'), complex_keyword),
+    keyword('float'),
+    keyword('double'),
+    seq(keyword('long'), keyword('double')),
+  );
+
+  return prec.right(PREC.c_type, seq(
+    optional(alias('const', $.type_qualifier)),
+    choice(
+      seq(choice(alias('unsigned', $.type_qualifier), alias('signed', $.type_qualifier)), optional(integer_type)),
+      numeric_type,
+      keyword('void'),
+      keyword('bint'),
+      ...(allowGroupedTypes ? [$.c_tuple_type, $.parenthesized_c_type] : []),
+      $.template_type,
+      $.dotted_name,
+      $.identifier,
+    ),
+    optional(field('suffix', choice(
+      seq($.c_pointer_declarator, repeat(alias($._c_type_array, $.c_array_declarator))),
+      $.c_reference_declarator,
+      $.c_memoryview_declarator,
+      repeat1(alias($._c_type_array, $.c_array_declarator)),
+    ))),
+  ));
 }

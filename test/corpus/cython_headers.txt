@@ -1,0 +1,160 @@
+==================
+Raw extern declarations and C++ template prototypes
+==================
+
+cdef extern from "header.h" nogil:
+    cppclass mutex:
+        void lock() except +
+    cdef enum class Status:
+        ready
+    enum Flag:
+        enabled
+    enum: LC_ALL
+    union Value:
+        int number
+    inline void write(int fd) nogil
+    cdef To bit_cast[To, From](From&)
+    T move[T](T&& value)
+
+---
+
+(module
+  (cdef_extern_block
+    source: (string
+      (string_start)
+      (string_content)
+      (string_end))
+    body: (block
+      (cpp_class_definition
+        name: (identifier)
+        body: (block
+          (c_function_declaration
+            return_type: (c_type
+              (primitive_type))
+            name: (identifier)
+            parameters: (c_declaration_parameters)
+            except_clause: (cdef_except_clause))))
+      (cdef_enum_definition
+        name: (identifier)
+        body: (block
+          (c_enum_member
+            name: (identifier))))
+      (cdef_enum_definition
+        name: (identifier)
+        body: (block
+          (c_enum_member
+            name: (identifier))))
+      (cdef_enum_definition
+        body: (block
+          (c_enum_member
+            name: (identifier))))
+      (cdef_union_definition
+        kind: (identifier)
+        name: (identifier)
+        body: (block
+          (c_variable_declaration
+            type: (c_type
+              (primitive_type))
+            declarator: (c_declarator
+              name: (identifier)))))
+      (c_function_declaration
+        return_type: (c_type
+          (primitive_type))
+        name: (identifier)
+        parameters: (c_declaration_parameters
+          (c_declaration_parameter
+            type: (c_type
+              (primitive_type))
+            name: (identifier)))
+        nogil: (identifier))
+      (cdef_function_declaration
+        return_type: (c_type
+          (identifier))
+        name: (identifier)
+        type_parameters: (c_template_parameters
+          (template_parameter
+            name: (identifier))
+          (template_parameter
+            name: (identifier)))
+        parameters: (c_declaration_parameters
+          (c_declaration_parameter
+            type: (c_type
+              (identifier)
+              suffix: (c_reference_declarator)))))
+      (c_function_declaration
+        return_type: (c_type
+          (identifier))
+        name: (identifier)
+        type_parameters: (c_template_parameters
+          (template_parameter
+            name: (identifier)))
+        parameters: (c_declaration_parameters
+          (c_declaration_parameter
+            type: (c_type
+              (identifier)
+              suffix: (c_reference_declarator))
+            name: (identifier)))))))
+
+==================
+Extension class options and declaration defaults
+==================
+
+ctypedef extern class datetime.date[object PyDateTime_Date]:
+    cdef __cythonbufferdefaults__ = {"mode": "strided"}
+cdef class Callback:
+    @staticmethod
+    cdef int run(int code) except -1 with gil
+    cpdef format_code(self, int size=*, lines=*)
+
+---
+
+(module
+  (ctypedef_class_definition
+    name: (dotted_name
+      (identifier)
+      (identifier))
+    options: (ctypedef_class_options
+      cname: (identifier))
+    body: (block
+      (cdef_object_statement
+        name: (identifier)
+        value: (dictionary
+          (pair
+            key: (string
+              (string_start)
+              (string_content)
+              (string_end))
+            value: (string
+              (string_start)
+              (string_content)
+              (string_end)))))))
+  (cdef_class_definition
+    name: (identifier)
+    body: (block
+      (decorated_definition
+        (decorator
+          (identifier))
+        definition: (cdef_function_declaration
+          return_type: (c_type
+            (primitive_type))
+          name: (identifier)
+          parameters: (c_parameters
+            (c_parameter
+              type: (c_type
+                (primitive_type))
+              name: (identifier)))
+          except_clause: (cdef_except_clause
+            (unary_operator
+              argument: (integer)))
+          gil: (identifier)))
+      (cdef_function_declaration
+        name: (identifier)
+        parameters: (c_parameters
+          (c_parameter
+            (identifier))
+          (c_parameter
+            type: (c_type
+              (primitive_type))
+            name: (identifier))
+          (c_parameter
+            name: (identifier)))))))

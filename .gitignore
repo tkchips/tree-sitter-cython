@@ -46,3 +46,7 @@ zig-out/
 *.tar.gz
 *.tgz
 *.zip
+
+# Others
+tmp/
+.cache/
