@@ -49,6 +49,8 @@ module.exports = grammar({
 
   conflicts: $ => [
     [$.primary_expression, $.pattern],
+    [$.dotted_name, $.primary_expression, $.c_type, $._implicit_return_name],
+    [$.dotted_name, $.c_type, $._implicit_return_name],
     [$.primary_expression, $.list_splat_pattern],
     [$.tuple, $.tuple_pattern],
     [$.list, $.list_pattern],
@@ -535,7 +537,7 @@ module.exports = grammar({
 
     argument_list: $ => seq(
       '(',
-      optional(commaSep1(
+      optional(seq(commaSep1(
         choice(
           $.expression,
           $.list_splat,
@@ -543,8 +545,7 @@ module.exports = grammar({
           alias($.parenthesized_list_splat, $.parenthesized_expression),
           $.keyword_argument,
         ),
-      )),
-      optional(','),
+      ), optional(','))),
       ')',
     ),
 
@@ -803,6 +804,7 @@ module.exports = grammar({
       $.none,
       $.c_cast_expression,
       $.address_of_expression,
+      $.new_expression,
       $.unary_operator,
       $.attribute,
       $.subscript,
@@ -867,6 +869,11 @@ module.exports = grammar({
     unary_operator: $ => prec(PREC.unary, seq(
       field('operator', choice('+', '-', '~')),
       field('argument', $.primary_expression),
+    )),
+
+    new_expression: $ => prec(PREC.call, seq(
+      'new', field('type', choice($.identifier, $.dotted_name, $.template_type)),
+      field('arguments', $.argument_list),
     )),
 
     address_of_expression: $ => prec(PREC.unary, seq(
@@ -980,7 +987,7 @@ module.exports = grammar({
     attribute: $ => prec(PREC.call, seq(
       field('object', $.primary_expression),
       '.',
-      field('attribute', $.identifier),
+      field('attribute', choice($.identifier, alias('as', $.identifier))),
     )),
 
     subscript: $ => prec(PREC.call, seq(
@@ -1257,6 +1264,7 @@ module.exports = grammar({
           'async',
           'await',
           // Cython keywords
+          'new',
           'cdef',
           'cpdef',
           'cimport',
@@ -1340,7 +1348,12 @@ module.exports = grammar({
     )),
 
     type_argument_list: $ => seq(
-      '[', commaSep1(choice($.c_type, $.c_function_pointer_type)), optional(','), ']',
+      '[', commaSep1(choice($.c_type, $.c_function_pointer_type)),
+      repeat(seq(',', $.buffer_option)), optional(','), ']',
+    ),
+
+    buffer_option: $ => seq(
+      field('name', $.identifier), '=', field('value', $.expression),
     ),
 
     c_tuple_type: $ => seq(
@@ -1358,7 +1371,10 @@ module.exports = grammar({
       ')',
     ),
 
-    c_pointer_declarator: _ => prec(PREC.c_type, repeat1('*')),
+    // In extern suites the expression lexer can also emit the power token.
+    c_pointer_declarator: $ => prec(PREC.c_type, repeat1(seq(
+      choice('*', '**'), optional(alias('const', $.type_qualifier)),
+    ))),
 
     c_reference_declarator: _ => prec(PREC.c_type, choice('&', '&&')),
 
@@ -1383,7 +1399,7 @@ module.exports = grammar({
 
     _c_simple_declarator: $ => seq(
       optional(field('prefix', $.c_pointer_declarator)),
-      field('name', $.identifier),
+      field('name', choice($.identifier, alias('as', $.identifier))),
       optional(field('cname', $.string)),
       optional(field('suffix', repeat1($.c_array_declarator))),
       optional(seq('=', field('value', $.expression))),
@@ -1395,6 +1411,7 @@ module.exports = grammar({
       field('name', $.identifier),
       ')',
       field('parameters', $.c_declaration_parameters),
+      optional($._c_function_modifiers),
     ),
 
     c_array_declarator: $ => seq(
@@ -1583,8 +1600,19 @@ module.exports = grammar({
       optional(seq('=', field('default', choice($.expression, '*')))),
     ),
 
+    // Only unambiguous C types may omit the name here: a bare identifier
+    // such as self is a Python-style parameter, not an unnamed type.
+    _unnamed_c_type: $ => choice(
+      alias(choice('int', 'char', 'short', 'long', 'double', 'float', 'bint', 'void'), $.primitive_type),
+      prec(PREC.c_type, seq(
+        choice($.template_type, $.identifier),
+        field('suffix', choice($.c_reference_declarator, $.c_pointer_declarator)),
+      )),
+    ),
+
     c_parameter: $ => choice(
       $._named_c_parameter,
+      field('type', alias($._unnamed_c_type, $.c_type)),
       seq(field('name', $.identifier), '=', field('default', '*')),
       seq(
         field('type', $.c_function_pointer_type),
@@ -1676,8 +1704,22 @@ module.exports = grammar({
       $._dedent,
     ),
 
+    // An external prototype may omit its return type. Keep this alternative
+    // out of cppclass bodies, where the same syntax declares a constructor.
+    _implicit_return_name: $ => prec(PREC.c_type, $.identifier),
+
+    _implicit_return_prototype: $ => prec(PREC.c_type, seq(
+      field('name', $._implicit_return_name),
+      field('parameters', $.c_declaration_parameters),
+      optional($._c_function_modifiers),
+    )),
+
     _cython_declaration_statements: $ => seq(
-      sep1(choice($.c_function_declaration, $.c_variable_declaration), SEMICOLON),
+      sep1(choice(
+        $.c_function_declaration,
+        alias($._implicit_return_prototype, $.c_function_declaration),
+        $.c_variable_declaration,
+      ), SEMICOLON),
       optional(SEMICOLON),
       $._newline,
     ),
@@ -2012,7 +2054,7 @@ function buildCType($, options = {}) {
   return prec.right(PREC.c_type, seq(
     optional(alias('const', $.type_qualifier)),
     choice(
-      seq(choice(alias('unsigned', $.type_qualifier), alias('signed', $.type_qualifier)), choice(integer_type, $.identifier)),
+      seq(choice(alias('unsigned', $.type_qualifier), alias('signed', $.type_qualifier)), optional(integer_type)),
       numeric_type,
       keyword('void'),
       keyword('bint'),
@@ -2022,7 +2064,7 @@ function buildCType($, options = {}) {
       $.identifier,
     ),
     optional(field('suffix', choice(
-      $.c_pointer_declarator,
+      seq($.c_pointer_declarator, repeat(alias($._c_type_array, $.c_array_declarator))),
       $.c_reference_declarator,
       $.c_memoryview_declarator,
       repeat1(alias($._c_type_array, $.c_array_declarator)),

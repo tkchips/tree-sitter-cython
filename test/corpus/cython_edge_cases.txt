@@ -104,3 +104,278 @@ cdef extern from *:
                   (identifier))
                 nogil: (identifier)))))
         name: (identifier)))))
+
+==================
+Double pointers, pointer const and implicit int versus power
+==================
+
+cdef extern from *:
+    Item** items(object source)
+    ctypedef unsigned Count
+    unsigned size(unsigned)
+    int run(char *const *, char *[], unsigned *)
+x = a ** b
+
+---
+
+(module
+  (cdef_extern_block
+    body: (block
+      (c_function_declaration
+        return_type: (c_type
+          (identifier)
+          suffix: (c_pointer_declarator))
+        name: (identifier)
+        parameters: (c_declaration_parameters
+          (c_declaration_parameter
+            type: (c_type
+              (identifier))
+            name: (identifier))))
+      (ctypedef_statement
+        type: (c_type
+          (type_qualifier))
+        name: (identifier))
+      (c_function_declaration
+        return_type: (c_type
+          (type_qualifier))
+        name: (identifier)
+        parameters: (c_declaration_parameters
+          (c_declaration_parameter
+            type: (c_type
+              (type_qualifier)))))
+      (c_function_declaration
+        return_type: (c_type
+          (primitive_type))
+        name: (identifier)
+        parameters: (c_declaration_parameters
+          (c_declaration_parameter
+            type: (c_type
+              (primitive_type)
+              suffix: (c_pointer_declarator
+                (type_qualifier))))
+          (c_declaration_parameter
+            type: (c_type
+              (primitive_type)
+              suffix: (c_pointer_declarator)
+              suffix: (c_array_declarator)))
+          (c_declaration_parameter
+            type: (c_type
+              (type_qualifier)
+              suffix: (c_pointer_declarator)))))))
+  (assignment
+    left: (identifier)
+    right: (binary_operator
+      left: (identifier)
+      right: (identifier))))
+
+==================
+Buffer options and contextual member names
+==================
+
+cdef struct Stamp:
+    int ps, as
+def inspect(np.ndarray[np.float64_t, ndim=2] data):
+    stamp.ps = stamp.as = 0
+
+---
+
+(module
+  (cdef_struct_definition
+    kind: (identifier)
+    name: (identifier)
+    body: (block
+      (c_variable_declaration
+        type: (c_type
+          (primitive_type))
+        declarator: (c_declarator
+          name: (identifier))
+        declarator: (c_declarator
+          name: (identifier)))))
+  (function_definition
+    name: (identifier)
+    parameters: (parameters
+      (c_parameter
+        type: (c_type
+          (template_type
+            name: (dotted_name
+              (identifier)
+              (identifier))
+            arguments: (type_argument_list
+              (c_type
+                (dotted_name
+                  (identifier)
+                  (identifier)))
+              (buffer_option
+                name: (identifier)
+                value: (integer)))))
+        name: (identifier)))
+    body: (block
+      (assignment
+        left: (attribute
+          object: (identifier)
+          attribute: (identifier))
+        right: (assignment
+          left: (attribute
+            object: (identifier)
+            attribute: (identifier))
+          right: (integer))))))
+
+==================
+Template allocation and unnamed reference parameters
+==================
+
+cdef extern from *:
+    cdef void wait(Lock[Mutex]&, int) nogil
+cdef void work(Mutex& m):
+    cdef Lock[Mutex]* lk = new Lock[Mutex](m)
+    del lk
+new = factory
+new(x)
+
+---
+
+(module
+  (cdef_extern_block
+    body: (block
+      (cdef_function_declaration
+        return_type: (c_type
+          (primitive_type))
+        name: (identifier)
+        parameters: (c_parameters
+          (c_parameter
+            type: (c_type
+              (template_type
+                name: (identifier)
+                arguments: (type_argument_list
+                  (c_type
+                    (identifier))))
+              suffix: (c_reference_declarator)))
+          (c_parameter
+            type: (c_type
+              (primitive_type))))
+        nogil: (identifier))))
+  (cdef_function_definition
+    return_type: (c_type
+      (primitive_type))
+    name: (identifier)
+    parameters: (c_parameters
+      (c_parameter
+        type: (c_type
+          (identifier)
+          suffix: (c_reference_declarator))
+        name: (identifier)))
+    body: (block
+      (cdef_statement
+        type: (c_type
+          (template_type
+            name: (identifier)
+            arguments: (type_argument_list
+              (c_type
+                (identifier))))
+          suffix: (c_pointer_declarator))
+        declarator: (c_declarator
+          name: (identifier)
+          value: (new_expression
+            type: (template_type
+              name: (identifier)
+              arguments: (type_argument_list
+                (c_type
+                  (identifier))))
+            arguments: (argument_list
+              (identifier)))))
+      (delete_statement
+        (identifier))))
+  (assignment
+    left: (identifier)
+    right: (identifier))
+  (call
+    function: (identifier)
+    arguments: (argument_list
+      (identifier))))
+
+==================
+Exception specifications on function pointer members
+==================
+
+ctypedef struct Hooks:
+    int (*fetch)(const char **details) except *
+    void (*destroy)(void *state) except *
+
+---
+
+(module
+  (ctypedef_struct_definition
+    kind: (identifier)
+    name: (identifier)
+    body: (block
+      (c_variable_declaration
+        type: (c_type
+          (primitive_type))
+        declarator: (c_declarator
+          function_pointer: (c_function_pointer_declarator
+            name: (identifier)
+            parameters: (c_declaration_parameters
+              (c_declaration_parameter
+                type: (c_type
+                  (type_qualifier)
+                  (primitive_type)
+                  suffix: (c_pointer_declarator))
+                name: (identifier)))
+            except_clause: (cdef_except_clause))))
+      (c_variable_declaration
+        type: (c_type
+          (primitive_type))
+        declarator: (c_declarator
+          function_pointer: (c_function_pointer_declarator
+            name: (identifier)
+            parameters: (c_declaration_parameters
+              (c_declaration_parameter
+                type: (c_type
+                  (primitive_type)
+                  suffix: (c_pointer_declarator))
+                name: (identifier)))
+            except_clause: (cdef_except_clause)))))))
+
+==================
+External prototype without return type before a typed function
+==================
+
+cdef extern from *:
+    ctypedef struct Context:
+        int code
+    authenticated(const Context *ctx)
+    Context *lookup(int index)
+
+---
+
+(module
+  (cdef_extern_block
+    body: (block
+      (ctypedef_struct_definition
+        kind: (identifier)
+        name: (identifier)
+        body: (block
+          (c_variable_declaration
+            type: (c_type
+              (primitive_type))
+            declarator: (c_declarator
+              name: (identifier)))))
+      (c_function_declaration
+        name: (identifier)
+        parameters: (c_declaration_parameters
+          (c_declaration_parameter
+            type: (c_type
+              (type_qualifier)
+              (identifier)
+              suffix: (c_pointer_declarator))
+            name: (identifier))))
+      (c_function_declaration
+        return_type: (c_type
+          (identifier)
+          suffix: (c_pointer_declarator))
+        name: (identifier)
+        parameters: (c_declaration_parameters
+          (c_declaration_parameter
+            type: (c_type
+              (primitive_type))
+            name: (identifier)))))))

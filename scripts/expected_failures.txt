@@ -1,4 +1,2 @@
 # Cython 3.2.4, relative to Cython/Includes
-cpython/sequence.pxd
-posix/stdlib.pxd
-posix/unistd.pxd
+# All official declarations must parse.
