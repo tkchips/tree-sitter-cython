@@ -1,0 +1,106 @@
+==================
+Forward extension type and aliased structs in external headers
+==================
+
+cdef extern from *:
+    ctypedef class pkg.Entry [object EntryObject]
+    ctypedef object Read(Entry e)
+    cdef struct EntryInfo "info":
+        int code
+    extern void configure(int) nogil
+
+---
+
+(module
+  (cdef_extern_block
+    body: (block
+      (ctypedef_class_definition
+        name: (dotted_name
+          (identifier)
+          (identifier))
+        options: (ctypedef_class_options
+          cname: (identifier)))
+      (ctypedef_statement
+        type: (c_function_type
+          return_type: (c_type
+            (identifier))
+          name: (identifier)
+          parameters: (c_declaration_parameters
+            (c_declaration_parameter
+              type: (c_type
+                (identifier))
+              name: (identifier)))))
+      (cdef_struct_definition
+        kind: (identifier)
+        name: (identifier)
+        cname: (string
+          (string_start)
+          (string_content)
+          (string_end))
+        body: (block
+          (c_variable_declaration
+            type: (c_type
+              (primitive_type))
+            declarator: (c_declarator
+              name: (identifier)))))
+      (c_function_declaration
+        return_type: (c_type
+          (primitive_type))
+        name: (identifier)
+        parameters: (c_declaration_parameters
+          (c_declaration_parameter
+            type: (c_type
+              (primitive_type))))
+        nogil: (identifier)))))
+
+==================
+Scoped enum storage, const methods and function pointer arguments
+==================
+
+cdef extern from *:
+    cpdef enum class Order(int):
+        first, last
+    cppclass Holder[T]:
+        T& get() const
+    ctypedef Holder[void (*)() noexcept nogil] Callback
+
+---
+
+(module
+  (cdef_extern_block
+    body: (block
+      (cdef_enum_definition
+        name: (identifier)
+        underlying_type: (c_type
+          (primitive_type))
+        body: (block
+          (c_enum_member
+            name: (identifier))
+          (c_enum_member
+            name: (identifier))))
+      (cpp_class_definition
+        name: (identifier)
+        type_parameters: (c_template_parameters
+          (template_parameter
+            name: (identifier)))
+        body: (block
+          (c_function_declaration
+            return_type: (c_type
+              (identifier)
+              suffix: (c_reference_declarator))
+            name: (identifier)
+            parameters: (c_declaration_parameters)
+            qualifier: (type_qualifier))))
+      (ctypedef_statement
+        type: (c_type
+          (template_type
+            name: (identifier)
+            arguments: (type_argument_list
+              (c_function_pointer_type
+                return_type: (c_type
+                  (primitive_type))
+                parameters: (c_parameters)
+                noexcept: (c_noexcept_clause
+                  (identifier))
+                nogil: (identifier)))))
+        name: (identifier)))))

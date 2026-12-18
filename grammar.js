@@ -1339,7 +1339,9 @@ module.exports = grammar({
       field('arguments', $.type_argument_list),
     )),
 
-    type_argument_list: $ => seq('[', commaSep1($.c_type), optional(','), ']'),
+    type_argument_list: $ => seq(
+      '[', commaSep1(choice($.c_type, $.c_function_pointer_type)), optional(','), ']',
+    ),
 
     c_tuple_type: $ => seq(
       '(',
@@ -1446,6 +1448,7 @@ module.exports = grammar({
       optional(field('modifier', alias('packed', $.identifier))),
       field('kind', alias('struct', $.identifier)),
       field('name', $.identifier),
+      optional(field('cname', $.string)),
       ':',
       field('body', $._cython_extern_suite),
     )),
@@ -1476,8 +1479,13 @@ module.exports = grammar({
 
     _c_enum: $ => seq(
       'enum',
-      optional(field('scoped', 'class')),
-      optional(field('name', $.identifier)),
+      choice(
+        seq(
+          field('scoped', 'class'), field('name', $.identifier),
+          optional(seq('(', field('underlying_type', $.c_type), ')')),
+        ),
+        optional(field('name', $.identifier)),
+      ),
       ':',
       field('body', $._c_enum_suite),
     ),
@@ -1637,7 +1645,10 @@ module.exports = grammar({
     ),
 
     // bare function declarations inside extern blocks: `T sin[T](T x)`
-    c_function_declaration: $ => prec(PREC.cdef, seq(
+    c_function_declaration: $ => $._c_function_signature,
+
+    _c_function_signature: $ => prec(PREC.cdef, seq(
+      optional(field('extern', 'extern')),
       optional(field('inline', 'inline')),
       field('return_type', $.c_type),
       field('name', $.identifier),
@@ -1718,8 +1729,13 @@ module.exports = grammar({
       $._newline,
     ),
 
+    _cpp_method: $ => seq(
+      $._c_function_signature,
+      optional(field('qualifier', alias('const', $.type_qualifier))),
+    ),
+
     _cpp_class_cython_declaration_statements: $ => seq(
-      sep1(choice($.c_function_declaration, $.c_variable_declaration_without_function_pointer), SEMICOLON),
+      sep1(choice(alias($._cpp_method, $.c_function_declaration), $.c_variable_declaration_without_function_pointer), SEMICOLON),
       optional(SEMICOLON),
       $._newline,
     ),
@@ -1745,6 +1761,7 @@ module.exports = grammar({
       optional(field('type_parameters', $.c_template_parameters)),
       field('parameters', $.c_declaration_parameters),
       optional($._c_function_modifiers),
+      optional(field('qualifier', alias('const', $.type_qualifier))),
     )),
 
     cpp_operator: $ => seq(
@@ -1841,7 +1858,7 @@ module.exports = grammar({
       'ctypedef', optional(field('extern', 'extern')), 'class', field('name', $.dotted_name),
       optional(field('superclasses', $.argument_list)),
       optional(field('options', $.ctypedef_class_options)),
-      ':', field('body', $._cython_extern_suite),
+      choice($._newline, seq(':', field('body', $._cython_extern_suite))),
     ),
 
     ctypedef_class_options: $ => seq(
