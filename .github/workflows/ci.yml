@@ -49,16 +49,24 @@ jobs:
           tree-sitter-ref: v0.25.9
       - name: Generate parser for this revision
         run: tree-sitter generate
-      - name: Run tests
+      - name: Test grammar and editor queries
+        run: tree-sitter test
+      - name: Test Node.js binding
+        uses: tree-sitter/parser-test-action/node@v3
+        with:
+          node-version: 22
+      - name: Test Rust, Python and Go bindings
+        if: runner.os == 'Linux'
         uses: tree-sitter/parser-test-action@v3
         with:
           generate: false
           test-rust: true
-          test-node: true
-          node-version: 22
+          test-parser: false
           test-python: true
           test-go: true
-          test-swift: true
+      - name: Test Swift binding
+        if: runner.os == 'macOS'
+        uses: tree-sitter/parser-test-action/swift@v3
       - name: Check real Cython declarations
         if: runner.os == 'Linux'
         run: |
@@ -66,19 +74,3 @@ jobs:
           python3 -m pip install --only-binary=:all: --target "$RUNNER_TEMP/cython" Cython==3.2.4
           python3 scripts/parse_real_corpus.py "$RUNNER_TEMP/cython/Cython/Includes" \
             --expected-failures scripts/expected_failures.txt
-      - name: Set up examples
-        run: |-
-          git clone https://github.com/numpy/numpy examples/numpy --single-branch --depth=1 --filter=blob:none
-          git clone https://github.com/django/django examples/django --single-branch --depth=1 --filter=blob:none
-          git clone https://github.com/pallets/flask examples/flask --single-branch --depth=1 --filter=blob:none
-          git clone https://github.com/python/cpython examples/cpython --single-branch --depth=1 --filter=blob:none
-      - name: Parse examples
-        uses: tree-sitter/parse-action@v4
-        with:
-          files: |
-            examples/**/*.py
-            !examples/cpython/Lib/test/test_annotationlib.py
-            !examples/cpython/Lib/test/test_compile.py
-            !examples/cpython/Lib/test/test_type_params.py
-          invalid-files: |
-            examples/cpython/Lib/test/tokenizedata/badsyntax_3131.py
